@@ -1,0 +1,13 @@
+{
+  "name": "harness",
+  "description": "Harness commun des agents de Gabin : regles (AGENTS.md), profils d'agents, skills.",
+  "owner": { "name": "GabinSMD" },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./",
+      "description": "Injecte les regles communes (AGENTS.md) au demarrage de chaque session, et fournit les profils d'agents et les skills partages.",
+      "category": "productivity"
+    }
+  ]
+}

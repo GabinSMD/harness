@@ -7,15 +7,27 @@ Les workflows GitHub Actions réutilisables restent dans [shared-workflows](http
 
 ## Contenu
 
+C'est un **plugin Claude Code** (et sa propre marketplace) :
+
 | Chemin | Rôle |
 |---|---|
-| `AGENTS.md` | Règles communes à tous les agents : branches et PR, identité des commits, git une commande à la fois, une session par tâche, passation. **Source unique.** |
-| `cloud/setup.sh` | Script de mise en route des environnements cloud Claude Code : identité git, autorisations, et `AGENTS.md` installé comme `~/.claude/CLAUDE.md`. |
-| `skills/` | Skills au format [Agent Skills](https://agentskills.io), utilisables par Claude Code et par tout agent compatible. |
+| `AGENTS.md` | Règles communes à toutes les sessions et à tous les agents. **Source unique**, sous 10 000 caractères. |
+| `hooks/` + `scripts/regles.sh` | Injecte `AGENTS.md` au démarrage de chaque session, après `/clear` et après une compaction. Se tait si les règles sont déjà dans `~/.claude/CLAUDE.md` (pas de doublon). |
+| `agents/` | Profils de sous-agents : `enqueteur` (Haiku, lecture seule, lecture lourde), `relecteur` (Sonnet, verdict « Revue de code : OK/KO »), `architecte` (Opus, décisions rares). |
+| `skills/` | Skills au format [Agent Skills](https://agentskills.io). |
+| `cloud/setup.sh`, `cloud/CLOUD.md` | Mise en route des environnements cloud : identité git, autorisations, règles (`AGENTS.md` + règles propres au cloud) et installation du plugin. |
 
-## Mettre en route un environnement cloud
+## Installer
 
-Dans le *Setup script* de l'environnement (claude.ai/code) :
+**Sur une machine (une seule fois)** :
+
+```
+/plugin install harness --marketplace GabinSMD/harness
+```
+
+ou, mieux, ajouter la marketplace `GabinSMD/harness` à son compte claude.ai : elle se synchronise alors dans chaque Claude Code connecté à ce compte. Activer la mise à jour automatique de la marketplace dans `/plugin` → Marketplaces.
+
+**Environnement cloud** : dans le *Setup script* de l'environnement (claude.ai/code) :
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/GabinSMD/harness/main/cloud/setup.sh | bash

@@ -1,0 +1,19 @@
+{
+  "description": "Injecte AGENTS.md dans le contexte au demarrage, apres /clear et apres une compaction (sinon les regles disparaissent du contexte resume).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/regles.sh"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

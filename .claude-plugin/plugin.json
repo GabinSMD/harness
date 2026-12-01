@@ -1,0 +1,7 @@
+{
+  "name": "harness",
+  "description": "Regles communes (AGENTS.md) injectees a chaque session, profils d'agents (enqueteur, relecteur, architecte) et skills partages.",
+  "author": { "name": "GabinSMD" },
+  "homepage": "https://github.com/GabinSMD/harness",
+  "license": "MIT"
+}
