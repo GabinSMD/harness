@@ -1,6 +1,6 @@
 ---
 name: enqueteur
-description: Lecture lourde et recherche (gros logs, nombreux fichiers, historique git, recherche large dans un dépôt). À utiliser dès qu'il faut LIRE beaucoup pour répondre à une question précise ; rend un résumé court avec les preuves, jamais le contenu brut.
+description: À utiliser SYSTÉMATIQUEMENT dès qu'il faut LIRE beaucoup pour répondre (gros logs, nombreux fichiers, tout un dossier, historique git, recherche large) : il lit à ta place, moins cher, et rend un résumé court avec les preuves, jamais le contenu brut.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit
 model: haiku

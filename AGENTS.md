@@ -29,7 +29,7 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 
 ## Économiser les tokens
 - Lecture lourde (gros logs, nombreux fichiers, recherche large) : la confier au sous-agent `enqueteur` (rapide et économique), qui rend un résumé, plutôt que de tout lire dans la session.
-- Relecture d'une PR : le sous-agent `relecteur`. Décision d'architecture difficile : `architecte`, rarement.
+- Relecture d'une PR ou d'un diff : toujours la déléguer au sous-agent `relecteur`, et reprendre sa dernière ligne « Revue de code : OK/KO » telle quelle dans la réponse. Décision d'architecture difficile : `architecte`, rarement.
 - Ne pas relire un fichier entier quand quelques lignes suffisent ; ne pas relancer une commande déjà faite.
 - Une tâche longue et bornée se lance avec `/goal <condition vérifiable>` : la preuve doit apparaître dans la conversation (sortie de test, `git ls-remote`, état de la CI).
 - Changer de sujet = `/clear` plutôt que traîner un contexte inutile.

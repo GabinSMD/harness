@@ -35,6 +35,16 @@ curl -fsSL https://raw.githubusercontent.com/GabinSMD/harness/main/cloud/setup.s
 
 L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, continue de fonctionner : ce script-là appelle désormais celui-ci.
 
+## Évaluer le plugin
+
+`evals/` contient des cas joués avec et sans le plugin (`claude plugin eval`), pour mesurer ce qu'il apporte vraiment :
+
+```
+claude plugin eval . --trust-plugin --scaffold --max-cost-usd 2 --no-publish
+```
+
+Référence du 2026-12-01 : 4/4 avec le plugin ; sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés). Environ 0,60 $ par passage complet (deux bras). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
+
 ## Ce dépôt est public
 
 Il ne contient que du générique. Les règles propres à une infrastructure, les adresses, la mémoire des agents et les secrets vivent ailleurs, dans des dépôts privés. Ne jamais y ajouter de secret : un jeton qui passe ici est à considérer comme compromis.
