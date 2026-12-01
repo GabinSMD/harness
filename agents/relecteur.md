@@ -1,6 +1,6 @@
 ---
 name: relecteur
-description: Relecture d'une PR ou d'un diff avant fusion (bugs, régressions, sécurité, respect des conventions du dépôt). À utiliser quand une PR est prête, ou quand Gabin demande une revue ; rend un verdict « Revue de code : OK » ou « Revue de code : KO » avec les points bloquants.
+description: À utiliser SYSTÉMATIQUEMENT et sans attendre qu'on le demande dès qu'on te demande de relire, vérifier ou valider une PR, un diff ou un changement avant fusion (« relis », « review », « je peux fusionner ? »). Ne relis pas toi-même : délègue à cet agent, qui rend un verdict « Revue de code : OK » ou « Revue de code : KO » avec les points bloquants.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
 model: sonnet
