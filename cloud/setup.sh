@@ -75,12 +75,27 @@ cat > ~/.claude/settings.json <<'EOF'
 EOF
 
 # 3. Instructions personnelles chargées dans toutes les sessions cloud
-# Source unique : AGENTS.md du depot harness, le meme fichier que lisent les
-# autres agents (penny, Hermes). Un echec de telechargement ne bloque pas le
-# demarrage de la session : il le signale et garde la version precedente.
-if curl -fsSL --retry 3 https://raw.githubusercontent.com/GabinSMD/harness/main/AGENTS.md -o ~/.claude/CLAUDE.md.tmp; then
-  mv ~/.claude/CLAUDE.md.tmp ~/.claude/CLAUDE.md
+# Regles : AGENTS.md (communes a toutes les sessions) + cloud/CLOUD.md (propres
+# au cloud), ecrites dans ~/.claude/CLAUDE.md. Toujours ecrites ici, meme si le
+# plugin s'installe : c'est le chemin le plus sur pour une session cloud (le
+# hook du plugin se tait alors, pas de doublon). Un echec de telechargement ne
+# bloque pas le demarrage : il le signale et garde la version precedente.
+BASE=https://raw.githubusercontent.com/GabinSMD/harness/main
+if curl -fsSL --retry 3 "$BASE/AGENTS.md" -o ~/.claude/AGENTS.tmp \
+   && curl -fsSL --retry 3 "$BASE/cloud/CLOUD.md" -o ~/.claude/CLOUD.tmp; then
+  { cat ~/.claude/AGENTS.tmp; echo; cat ~/.claude/CLOUD.tmp; } > ~/.claude/CLAUDE.md
 else
-  rm -f ~/.claude/CLAUDE.md.tmp
-  echo "harness/setup.sh : AGENTS.md injoignable, regles personnelles non mises a jour" >&2
+  echo "harness/setup.sh : regles injoignables, ~/.claude/CLAUDE.md non mis a jour" >&2
+fi
+rm -f ~/.claude/AGENTS.tmp ~/.claude/CLOUD.tmp
+
+# 4. Plugin harness : profils d'agents (enqueteur, relecteur, architecte) et
+#    skills partages. Apres l'ecriture de settings.json (section 2), que
+#    l'installation complete. Echec = session sans profils, pas bloquante.
+if command -v claude >/dev/null 2>&1; then
+  claude plugin marketplace add GabinSMD/harness >/dev/null 2>&1 || true
+  claude plugin install harness@harness >/dev/null 2>&1 \
+    || echo "harness/setup.sh : plugin harness non installe" >&2
+else
+  echo "harness/setup.sh : claude absent, plugin harness non installe" >&2
 fi
