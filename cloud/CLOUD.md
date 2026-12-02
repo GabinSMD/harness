@@ -22,6 +22,7 @@
   - depuis une session cloud : ouvrir une issue dans le même dépôt, sans demander, avec l'outil `issue_write` (`method: create`, étiquette `session-suivante`, titre dans la convention habituelle du dépôt : Conventional Commits en anglais, `type(scope): imperative sentence`, sans préfixe technique), pas avec `gh issue create`, qui fait ajouter le pied de la plateforme.
     Le corps contient exactement le prompt suivant, puis une dernière ligne `Chaîne : <n>` (1 si cette session n'a pas été ouverte par une issue étiquetée `session-suivante`, sinon le n de cette issue + 1). Donner le lien de l'issue dans la Passation.
     Le pilote de penny ouvre la session à partir de l'issue dans l'heure, puis la ferme. Au-delà de `Chaîne : 3`, il s'arrête et prévient Gabin.
+  - **Exception `homelab-config` et `homelab-doc`** (décision de Gabin du 2026-12-02) : leurs PR se fusionnent sur Forgejo, jamais sur GitHub, car le miroir Forgejo → GitHub écrase `main` et supprime les branches que Forgejo n'a pas. Pour ces deux dépôts, pas d'issue `session-suivante` : proposer dans la Passation une session locale sur penny avec le prompt suivant, et ne pas présenter une PR GitHub comme livrée tant que la branche n'est pas sur Forgejo.
 - Ne pas archiver sa propre session : le pilote archive une session cloud dès que sa PR est fusionnée.
 
 ## Sessions locales
