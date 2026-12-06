@@ -37,7 +37,9 @@ done
 has deny "Bash(gh pr merge:*)" && ok "gh pr merge refuse" || ko "gh pr merge non refuse"
 has allow "Bash(gh pr merge:*)" && ko "gh pr merge encore autorise" || ok "gh pr merge absent des autorisations"
 for r in "Bash(gh api repos/*/pulls/*/merge*)" "Bash(gh api * repos/*/pulls/*/merge*)" \
-         "Bash(gh api repos/*/pulls/*/ccr/auto_merge*)" "Bash(gh api * repos/*/pulls/*/ccr/auto_merge*)"; do
+         "Bash(gh api repos/*/pulls/*/ccr/auto_merge*)" "Bash(gh api * repos/*/pulls/*/ccr/auto_merge*)" \
+         "Bash(gh * pr merge*)" "Bash(gh api *pulls/*/merge*)" "Bash(gh api *repos/*/merges*)" \
+         "Bash(gh api *mergePullRequest*)" "Bash(gh api *enablePullRequestAutoMerge*)"; do
   has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
 done
 [ "$(q 'd["attribution"]')" = "{'commit': '', 'pr': ''}" ] && ok "attribution vide" || ko "attribution : $(q 'd.get("attribution")')"

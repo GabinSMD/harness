@@ -42,7 +42,7 @@ L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, contin
 | | Commandes |
 |---|---|
 | **Autorisé** | `git add`, `git commit`, `git push` d'une branche, `git switch`, `git status/diff/log`, `git config user.name/email` ; `gh pr create/edit/comment/view/checks`, **`gh pr ready`** ; **`gh issue create/comment/close`** ; `gh api repos/*/issues/*/comments` ; `gh api -X PATCH repos/*/pulls/*` |
-| **Refusé** (l'emporte toujours) | **fusionner une PR** (`gh pr merge`, `gh api …/pulls/*/merge`, fusion automatique) ; `git push --force`, `-f`, `--force-with-lease` ou `+branche` ; `git push` vers `main`, `master`, `develop`, `staging` (y compris `HEAD:main`, `x:main`, `refs/heads/main`, `--set-upstream`) ; supprimer une branche par `git push --delete`/`-d` ; `gh repo delete` ; toute requête `gh api` en `DELETE` |
+| **Refusé** (l'emporte toujours) | **fusionner** (`gh pr merge`, y compris `gh -R … pr merge` ; `gh api …/pulls/*/merge` sous toutes ses formes, `…/merges`, mutations GraphQL `mergePullRequest` et `enablePullRequestAutoMerge`, fusion automatique) ; `git push --force`, `-f`, `--force-with-lease` ou `+branche` ; `git push` vers `main`, `master`, `develop`, `staging` (y compris `HEAD:main`, `x:main`, `refs/heads/main`, `--set-upstream`) ; supprimer une branche par `git push --delete`/`-d` ; `gh repo delete` ; toute requête `gh api` en `DELETE` |
 
 À savoir :
 
