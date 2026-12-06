@@ -66,6 +66,25 @@ HARNESS_SETTINGS='{
       "Bash(git push * HEAD:main*)",
       "Bash(git push * HEAD:master*)",
       "Bash(git push * HEAD:develop*)",
+      "Bash(git push * *:main*)",
+      "Bash(git push * *:refs/heads/main*)",
+      "Bash(git push --set-upstream origin main*)",
+      "Bash(git push * *:master*)",
+      "Bash(git push * *:refs/heads/master*)",
+      "Bash(git push --set-upstream origin master*)",
+      "Bash(git push * *:develop*)",
+      "Bash(git push * *:refs/heads/develop*)",
+      "Bash(git push --set-upstream origin develop*)",
+      "Bash(git push * *:staging*)",
+      "Bash(git push * *:refs/heads/staging*)",
+      "Bash(git push --set-upstream origin staging*)",
+      "Bash(git push -u origin staging*)",
+      "Bash(git push --delete*)",
+      "Bash(git push * --delete*)",
+      "Bash(git push -d *)",
+      "Bash(git push * -d *)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh pr merge --admin*)",
       "Bash(gh repo delete:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api -XDELETE:*)",
@@ -74,7 +93,15 @@ HARNESS_SETTINGS='{
       "Bash(gh api * -X DELETE*)",
       "Bash(gh api * -XDELETE*)",
       "Bash(gh api * --method DELETE*)",
-      "Bash(gh api * --method=DELETE*)"
+      "Bash(gh api * --method=DELETE*)",
+      "Bash(gh api -X delete*)",
+      "Bash(gh api -Xdelete*)",
+      "Bash(gh api --method delete*)",
+      "Bash(gh api --method=delete*)",
+      "Bash(gh api * -X delete*)",
+      "Bash(gh api * -Xdelete*)",
+      "Bash(gh api * --method delete*)",
+      "Bash(gh api * --method=delete*)"
     ]
   }
 }'
@@ -96,6 +123,8 @@ if os.path.exists(chemin) and os.path.getsize(chemin) > 0:
         sys.exit(f"harness/setup.sh : {chemin} illisible ({e}), laissé tel quel")
 cible["attribution"] = harness["attribution"]
 perms = cible.setdefault("permissions", {})
+if not isinstance(perms, dict) or not all(isinstance(perms.get(c, []), list) for c in ("allow", "deny")):
+    sys.exit(f"harness/setup.sh : {chemin} a des permissions mal formées, laissé tel quel")
 for cle in ("allow", "deny"):
     regles = perms.setdefault(cle, [])
     regles += [r for r in harness["permissions"][cle] if r not in regles]

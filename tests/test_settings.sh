@@ -39,7 +39,8 @@ has deny "Bash(gh pr merge:*)" && ko "gh pr merge encore refuse (le refus l'empo
 # finit par « :* » : la regle ne correspond alors a rien. Joker interne => « * » final.
 mix=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for k in ("allow","deny") for r in d["permissions"][k] if r.endswith(":*)") and "*" in r[:-3]))' "$S")
 [ -z "$mix" ] && ok "aucune regle ne melange * et :*" || ko "regles inoperantes (* et :*) : $mix"
-for r in "Bash(git push * --force*)" "Bash(gh api * -X DELETE*)"; do
+for r in "Bash(git push * --force*)" "Bash(gh api * -X DELETE*)" "Bash(gh api -X delete*)" \
+         "Bash(git push * *:main*)" "Bash(git push * --delete*)" "Bash(gh pr merge * --admin*)"; do
   has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
 done
 
@@ -73,6 +74,11 @@ dup=$(q 'sum(len(v)-len(set(v)) for v in (d["permissions"]["allow"], d["permissi
 echo '{ pas du json' > "$S"
 HOME=$T ecrire_settings 2>/dev/null
 [ "$(cat "$S")" = '{ pas du json' ] && ok "JSON existant invalide : laisse intact" || ko "JSON existant invalide : ecrase"
+
+# 4 bis. Permissions mal formees : fichier laisse intact, sans trace Python.
+echo '{"permissions": null}' > "$S"
+err=$(HOME=$T ecrire_settings 2>&1)
+[ "$(cat "$S")" = '{"permissions": null}' ] && ! grep -q Traceback <<<"$err" && ok "permissions mal formees : laisse intact" || ko "permissions mal formees : $err"
 
 # 5. Depot public : aucune regle ne nomme un depot ou une machine.
 HOME=$T; rm -f "$S"; ecrire_settings

@@ -42,12 +42,13 @@ L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, contin
 | | Commandes |
 |---|---|
 | **Autorisé** | `git add`, `git commit`, `git push` d'une branche, `git switch`, `git status/diff/log`, `git config user.name/email` ; `gh pr create/edit/comment/view/checks`, **`gh pr ready`**, **`gh pr merge`** ; **`gh issue create/comment/close`** ; `gh api repos/*/issues/*/comments` ; `gh api -X PATCH repos/*/pulls/*` |
-| **Refusé** (l'emporte toujours) | `git push --force`, `-f`, `--force-with-lease` ou `+branche` ; `git push` vers `main`, `master`, `develop`, `staging` ; `gh repo delete` ; toute requête `gh api` en `DELETE` |
+| **Refusé** (l'emporte toujours) | `git push --force`, `-f`, `--force-with-lease` ou `+branche` ; `git push` vers `main`, `master`, `develop`, `staging` (y compris `HEAD:main`, `x:main`, `refs/heads/main`, `--set-upstream`) ; supprimer une branche par `git push --delete`/`-d` ; `gh pr merge --admin` (contournerait la protection de branche) ; `gh repo delete` ; toute requête `gh api` en `DELETE` |
 
 À savoir :
 
 - **Une session peut fusionner une PR sans validation.** Ce qui l'empêche de fusionner n'importe quoi, c'est la protection de branche du dépôt (revue obligatoire, CI verte) : la garder active sur chaque dépôt. Les refus ci-dessus ne sont qu'un garde-fou de plus, contournable par une commande écrite autrement.
 - **La barrière de revue du pilote ne couvre que les sessions qu'il ouvre.** Une session lancée à la main, par une tâche planifiée ou par une autre session n'attend pas de session Review : seule la protection de branche la retient.
+- `attribution` est toujours remis à vide (pas de « Co-Authored-By: Claude »), même s'il existait. Un refus déjà présent dans le fichier est gardé : s'il vise une commande autorisée ici (ex. un ancien `gh pr merge`), il l'emporte.
 - Les règles sont génériques : aucun nom de dépôt, de machine ni de secret.
 - Tests : `bash tests/test_settings.sh` (lancé aussi par `tests/test.sh` et la CI).
 
