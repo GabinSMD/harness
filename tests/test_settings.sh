@@ -23,7 +23,7 @@ has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 
 # 1. Sans fichier existant : JSON valide, autorisations et refus attendus.
 HOME=$T ecrire_settings
 python3 -m json.tool "$S" >/dev/null && ok "JSON produit valide" || ko "JSON produit invalide"
-for r in "Bash(gh pr ready:*)" "Bash(gh pr merge:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
+for r in "Bash(gh pr ready:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
          "Bash(gh issue create:*)" "Bash(gh api repos/*/issues/*/comments*)" "Bash(git push:*)"; do
   has allow "$r" && ok "autorise : $r" || ko "autorisation manquante : $r"
 done
@@ -32,7 +32,16 @@ for r in "Bash(git push --force:*)" "Bash(git push -f:*)" "Bash(git push origin 
          "Bash(gh repo delete:*)" "Bash(gh api -X DELETE:*)" "Bash(gh api --method DELETE:*)"; do
   has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
 done
-has deny "Bash(gh pr merge:*)" && ko "gh pr merge encore refuse (le refus l'emporterait)" || ok "gh pr merge n'est plus refuse"
+# La fusion reste a Gabin : un depot prive sur offre gratuite ne peut pas etre
+# protege, rien d'autre ne retiendrait une session (issue #6).
+has deny "Bash(gh pr merge:*)" && ok "gh pr merge refuse" || ko "gh pr merge non refuse"
+has allow "Bash(gh pr merge:*)" && ko "gh pr merge encore autorise" || ok "gh pr merge absent des autorisations"
+for r in "Bash(gh api repos/*/pulls/*/merge*)" "Bash(gh api * repos/*/pulls/*/merge*)" \
+         "Bash(gh api repos/*/pulls/*/ccr/auto_merge*)" "Bash(gh api * repos/*/pulls/*/ccr/auto_merge*)" \
+         "Bash(gh * pr merge*)" "Bash(gh api *pulls/*/merge*)" "Bash(gh api *repos/*/merges*)" \
+         "Bash(gh api *mergePullRequest*)" "Bash(gh api *enablePullRequestAutoMerge*)"; do
+  has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
+done
 [ "$(q 'd["attribution"]')" = "{'commit': '', 'pr': ''}" ] && ok "attribution vide" || ko "attribution : $(q 'd.get("attribution")')"
 
 # Claude Code lit un « * » interne comme un caractere ordinaire quand la regle
@@ -40,7 +49,7 @@ has deny "Bash(gh pr merge:*)" && ko "gh pr merge encore refuse (le refus l'empo
 mix=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for k in ("allow","deny") for r in d["permissions"][k] if r.endswith(":*)") and "*" in r[:-3]))' "$S")
 [ -z "$mix" ] && ok "aucune regle ne melange * et :*" || ko "regles inoperantes (* et :*) : $mix"
 for r in "Bash(git push * --force*)" "Bash(gh api * -X DELETE*)" "Bash(gh api -X delete*)" \
-         "Bash(git push * *:main*)" "Bash(git push * --delete*)" "Bash(gh pr merge * --admin*)"; do
+         "Bash(git push * *:main*)" "Bash(git push * --delete*)"; do
   has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
 done
 

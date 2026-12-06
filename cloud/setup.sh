@@ -8,17 +8,20 @@
 # Autorisations des sessions cloud, écrites dans ~/.claude/settings.json.
 # Pas de ligne « Co-Authored-By: Claude » dans les commits et PR, et droit de
 # livrer sans demander : committer, pousser une branche de travail, ouvrir,
-# passer en prête et fusionner une PR, commenter, créer et fermer une issue.
+# passer en prête une PR, commenter, créer et fermer une issue.
 # Sans ces règles, une session en mode auto s'arrête sur des étapes de routine
 # et attend une validation (constaté le 19/11/2026 sur ecole-saas #450 ; issue #4).
 # `git config user.name/email` en fait partie : la plateforme pose
 # « Claude <noreply@anthropic.com> » dans le dépôt cloné, et la règle
 # « Identité des commits » demande de la corriger avant le premier commit
 # (ecole-saas #428, 23/11/2026).
-# Refusés quoi qu'il arrive : forcer un push, pousser sur une branche longue,
-# supprimer un dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur
-# une autorisation. La vraie barrière reste la protection de branche du dépôt
-# (revue obligatoire, CI verte) : ces règles ne sont qu'un garde-fou de plus.
+# Refusés quoi qu'il arrive : fusionner une PR (gh pr merge, API REST, fusion
+# automatique), forcer un push, pousser sur une branche longue, supprimer un
+# dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur une
+# autorisation. La fusion reste à Gabin : un dépôt privé sur offre gratuite ne
+# peut pas avoir de protection de branche, rien d'autre n'y retiendrait une
+# session (issue #6). Là où elle existe, la protection de branche reste la vraie
+# barrière : ces règles ne sont qu'un garde-fou de plus.
 # Le fichier existant est fusionné, jamais écrasé : ses clés et ses règles sont
 # gardées, celles du harness sont ajoutées sans doublon. S'il est illisible, il
 # est laissé tel quel.
@@ -41,7 +44,6 @@ HARNESS_SETTINGS='{
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)",
       "Bash(gh pr ready:*)",
-      "Bash(gh pr merge:*)",
       "Bash(gh api -X PATCH repos/*/pulls/*)",
       "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
@@ -83,8 +85,16 @@ HARNESS_SETTINGS='{
       "Bash(git push * --delete*)",
       "Bash(git push -d *)",
       "Bash(git push * -d *)",
-      "Bash(gh pr merge * --admin*)",
-      "Bash(gh pr merge --admin*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh api repos/*/pulls/*/merge*)",
+      "Bash(gh api * repos/*/pulls/*/merge*)",
+      "Bash(gh api repos/*/pulls/*/ccr/auto_merge*)",
+      "Bash(gh api * repos/*/pulls/*/ccr/auto_merge*)",
+      "Bash(gh * pr merge*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *repos/*/merges*)",
+      "Bash(gh api *mergePullRequest*)",
+      "Bash(gh api *enablePullRequestAutoMerge*)",
       "Bash(gh repo delete:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api -XDELETE:*)",
