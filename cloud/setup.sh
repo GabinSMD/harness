@@ -42,19 +42,19 @@ HARNESS_SETTINGS='{
       "Bash(gh pr checks:*)",
       "Bash(gh pr ready:*)",
       "Bash(gh pr merge:*)",
-      "Bash(gh api -X PATCH repos/*/pulls/*:*)",
+      "Bash(gh api -X PATCH repos/*/pulls/*)",
       "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
       "Bash(gh issue close:*)",
-      "Bash(gh api repos/*/issues/*/comments:*)"
+      "Bash(gh api repos/*/issues/*/comments*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push --force-with-lease:*)",
-      "Bash(git push * --force:*)",
-      "Bash(git push * -f:*)",
-      "Bash(git push * --force-with-lease:*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * --force-with-lease*)",
       "Bash(git push * +*)",
       "Bash(git push origin main:*)",
       "Bash(git push origin master:*)",
@@ -63,18 +63,18 @@ HARNESS_SETTINGS='{
       "Bash(git push -u origin main:*)",
       "Bash(git push -u origin master:*)",
       "Bash(git push -u origin develop:*)",
-      "Bash(git push * HEAD:main:*)",
-      "Bash(git push * HEAD:master:*)",
-      "Bash(git push * HEAD:develop:*)",
+      "Bash(git push * HEAD:main*)",
+      "Bash(git push * HEAD:master*)",
+      "Bash(git push * HEAD:develop*)",
       "Bash(gh repo delete:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api -XDELETE:*)",
       "Bash(gh api --method DELETE:*)",
       "Bash(gh api --method=DELETE:*)",
-      "Bash(gh api * -X DELETE:*)",
-      "Bash(gh api * -XDELETE:*)",
-      "Bash(gh api * --method DELETE:*)",
-      "Bash(gh api * --method=DELETE:*)"
+      "Bash(gh api * -X DELETE*)",
+      "Bash(gh api * -XDELETE*)",
+      "Bash(gh api * --method DELETE*)",
+      "Bash(gh api * --method=DELETE*)"
     ]
   }
 }'

@@ -24,7 +24,7 @@ has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 
 HOME=$T ecrire_settings
 python3 -m json.tool "$S" >/dev/null && ok "JSON produit valide" || ko "JSON produit invalide"
 for r in "Bash(gh pr ready:*)" "Bash(gh pr merge:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
-         "Bash(gh issue create:*)" "Bash(gh api repos/*/issues/*/comments:*)" "Bash(git push:*)"; do
+         "Bash(gh issue create:*)" "Bash(gh api repos/*/issues/*/comments*)" "Bash(git push:*)"; do
   has allow "$r" && ok "autorise : $r" || ko "autorisation manquante : $r"
 done
 for r in "Bash(git push --force:*)" "Bash(git push -f:*)" "Bash(git push origin main:*)" \
@@ -34,6 +34,14 @@ for r in "Bash(git push --force:*)" "Bash(git push -f:*)" "Bash(git push origin 
 done
 has deny "Bash(gh pr merge:*)" && ko "gh pr merge encore refuse (le refus l'emporterait)" || ok "gh pr merge n'est plus refuse"
 [ "$(q 'd["attribution"]')" = "{'commit': '', 'pr': ''}" ] && ok "attribution vide" || ko "attribution : $(q 'd.get("attribution")')"
+
+# Claude Code lit un « * » interne comme un caractere ordinaire quand la regle
+# finit par « :* » : la regle ne correspond alors a rien. Joker interne => « * » final.
+mix=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for k in ("allow","deny") for r in d["permissions"][k] if r.endswith(":*)") and "*" in r[:-3]))' "$S")
+[ -z "$mix" ] && ok "aucune regle ne melange * et :*" || ko "regles inoperantes (* et :*) : $mix"
+for r in "Bash(git push * --force*)" "Bash(gh api * -X DELETE*)"; do
+  has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
+done
 
 # 2. Config existante preservee : cles inconnues, regles et attribution gardees.
 cat > "$S" <<'EOF'
