@@ -15,7 +15,7 @@ C'est un **plugin Claude Code** (et sa propre marketplace) :
 | `hooks/` + `scripts/regles.sh` | Injecte `AGENTS.md` au démarrage de chaque session, après `/clear` et après une compaction. Se tait si les règles sont déjà dans `~/.claude/CLAUDE.md` (pas de doublon). |
 | `agents/` | Profils de sous-agents : `enqueteur` (Haiku, lecture seule, lecture lourde), `relecteur` (Sonnet, verdict « Revue de code : OK/KO »), `architecte` (Opus, décisions rares). |
 | `skills/` | Skills au format [Agent Skills](https://agentskills.io). |
-| `cloud/setup.sh`, `cloud/CLOUD.md` | Mise en route des environnements cloud : identité git, autorisations, règles (`AGENTS.md` + règles propres au cloud) et installation du plugin. |
+| `cloud/setup.sh`, `cloud/CLOUD.md` | Mise en route des environnements cloud : identité git, autorisations ([détail](#autorisations-des-sessions-cloud)), règles (`AGENTS.md` + règles propres au cloud) et installation du plugin. |
 
 ## Installer
 
@@ -34,6 +34,22 @@ curl -fsSL https://raw.githubusercontent.com/GabinSMD/harness/main/cloud/setup.s
 ```
 
 L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, continue de fonctionner : ce script-là appelle désormais celui-ci.
+
+### Autorisations des sessions cloud
+
+`cloud/setup.sh` écrit dans `~/.claude/settings.json` des commandes que les sessions cloud lancent sans demander de validation, même en mode auto. Le fichier existant est **fusionné**, jamais écrasé : ses clés et ses règles restent, celles du harness s'ajoutent sans doublon, et un fichier illisible est laissé tel quel.
+
+| | Commandes |
+|---|---|
+| **Autorisé** | `git add`, `git commit`, `git push` d'une branche, `git switch`, `git status/diff/log`, `git config user.name/email` ; `gh pr create/edit/comment/view/checks`, **`gh pr ready`**, **`gh pr merge`** ; **`gh issue create/comment/close`** ; `gh api repos/*/issues/*/comments` ; `gh api -X PATCH repos/*/pulls/*` |
+| **Refusé** (l'emporte toujours) | `git push --force`, `-f`, `--force-with-lease` ou `+branche` ; `git push` vers `main`, `master`, `develop`, `staging` ; `gh repo delete` ; toute requête `gh api` en `DELETE` |
+
+À savoir :
+
+- **Une session peut fusionner une PR sans validation.** Ce qui l'empêche de fusionner n'importe quoi, c'est la protection de branche du dépôt (revue obligatoire, CI verte) : la garder active sur chaque dépôt. Les refus ci-dessus ne sont qu'un garde-fou de plus, contournable par une commande écrite autrement.
+- **La barrière de revue du pilote ne couvre que les sessions qu'il ouvre.** Une session lancée à la main, par une tâche planifiée ou par une autre session n'attend pas de session Review : seule la protection de branche la retient.
+- Les règles sont génériques : aucun nom de dépôt, de machine ni de secret.
+- Tests : `bash tests/test_settings.sh` (lancé aussi par `tests/test.sh` et la CI).
 
 ## Évaluer le plugin
 
