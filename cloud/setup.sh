@@ -5,39 +5,24 @@
 # (l'ancienne URL shared-workflows/main/cloud/setup.sh redirige ici)
 # Exécuté en root sur la VM Ubuntu avant le lancement de Claude Code.
 
-# 1. Identité git : les commits sont à ton nom, pas « Claude »
-git config --global user.name "Gabin SIMOND"
-git config --global user.email "59763102+GabinSMD@users.noreply.github.com"
-#    La plateforme pose aussi « Claude <noreply@anthropic.com> » dans le dépôt
-#    cloné, et cette config locale l'emporte sur la globale. Les variables
-#    d'environnement, elles, l'emportent sur toute config : on les exporte dans
-#    les profils du shell, pour que le commit soit au bon nom même si la
-#    session oublie de corriger la config du dépôt.
-for profil in ~/.bashrc ~/.profile ~/.zshenv; do
-  grep -q 'GIT_AUTHOR_NAME=' "$profil" 2>/dev/null || cat >> "$profil" <<'EOF'
-export GIT_AUTHOR_NAME="Gabin SIMOND"
-export GIT_AUTHOR_EMAIL="59763102+GabinSMD@users.noreply.github.com"
-export GIT_COMMITTER_NAME="Gabin SIMOND"
-export GIT_COMMITTER_EMAIL="59763102+GabinSMD@users.noreply.github.com"
-EOF
-done
-
-# 2. Pas de ligne « Co-Authored-By: Claude » dans les commits et PR, et droit
-#    de livrer sans demander : committer, pousser une branche de travail,
-#    ouvrir une PR. Sans ces règles, une session lancée par une tâche planifiée
-#    ou par une autre session s'arrête, correctif prêt, avant le commit
-#    (constaté le 19/11/2026 sur ecole-saas #450).
-#    `git config user.name/email` en fait partie : la plateforme pose
-#    « Claude <noreply@anthropic.com> » dans le dépôt cloné, et la règle
-#    « Identité des commits » ci-dessous demande de la corriger avant le
-#    premier commit. Sans cette autorisation, la commande enchaînée
-#    (config + add + commit) est refusée en bloc (ecole-saas #428, 23/11/2026).
-#    Interdits quoi qu'il arrive : forcer un push, pousser sur une branche
-#    longue, fusionner une PR. La vraie barrière reste la protection de
-#    branche du dépôt : ces refus ne sont qu'un garde-fou de plus.
-mkdir -p ~/.claude
-cat > ~/.claude/settings.json <<'EOF'
-{
+# Autorisations des sessions cloud, écrites dans ~/.claude/settings.json.
+# Pas de ligne « Co-Authored-By: Claude » dans les commits et PR, et droit de
+# livrer sans demander : committer, pousser une branche de travail, ouvrir,
+# passer en prête et fusionner une PR, commenter, créer et fermer une issue.
+# Sans ces règles, une session en mode auto s'arrête sur des étapes de routine
+# et attend une validation (constaté le 19/11/2026 sur ecole-saas #450 ; issue #4).
+# `git config user.name/email` en fait partie : la plateforme pose
+# « Claude <noreply@anthropic.com> » dans le dépôt cloné, et la règle
+# « Identité des commits » demande de la corriger avant le premier commit
+# (ecole-saas #428, 23/11/2026).
+# Refusés quoi qu'il arrive : forcer un push, pousser sur une branche longue,
+# supprimer un dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur
+# une autorisation. La vraie barrière reste la protection de branche du dépôt
+# (revue obligatoire, CI verte) : ces règles ne sont qu'un garde-fou de plus.
+# Le fichier existant est fusionné, jamais écrasé : ses clés et ses règles sont
+# gardées, celles du harness sont ajoutées sans doublon. S'il est illisible, il
+# est laissé tel quel.
+HARNESS_SETTINGS='{
   "attribution": { "commit": "", "pr": "" },
   "permissions": {
     "allow": [
@@ -55,24 +40,127 @@ cat > ~/.claude/settings.json <<'EOF'
       "Bash(gh pr comment:*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)",
-      "Bash(gh api -X PATCH repos/*/pulls/*:*)",
-      "Bash(gh issue create:*)"
+      "Bash(gh pr ready:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh api -X PATCH repos/*/pulls/*)",
+      "Bash(gh issue create:*)",
+      "Bash(gh issue comment:*)",
+      "Bash(gh issue close:*)",
+      "Bash(gh api repos/*/issues/*/comments*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push --force-with-lease:*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * --force-with-lease*)",
+      "Bash(git push * +*)",
       "Bash(git push origin main:*)",
       "Bash(git push origin master:*)",
       "Bash(git push origin develop:*)",
       "Bash(git push origin staging:*)",
       "Bash(git push -u origin main:*)",
+      "Bash(git push -u origin master:*)",
       "Bash(git push -u origin develop:*)",
-      "Bash(gh pr merge:*)"
+      "Bash(git push * HEAD:main*)",
+      "Bash(git push * HEAD:master*)",
+      "Bash(git push * HEAD:develop*)",
+      "Bash(git push * *:main*)",
+      "Bash(git push * *:refs/heads/main*)",
+      "Bash(git push --set-upstream origin main*)",
+      "Bash(git push * *:master*)",
+      "Bash(git push * *:refs/heads/master*)",
+      "Bash(git push --set-upstream origin master*)",
+      "Bash(git push * *:develop*)",
+      "Bash(git push * *:refs/heads/develop*)",
+      "Bash(git push --set-upstream origin develop*)",
+      "Bash(git push * *:staging*)",
+      "Bash(git push * *:refs/heads/staging*)",
+      "Bash(git push --set-upstream origin staging*)",
+      "Bash(git push -u origin staging*)",
+      "Bash(git push --delete*)",
+      "Bash(git push * --delete*)",
+      "Bash(git push -d *)",
+      "Bash(git push * -d *)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh pr merge --admin*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh api -X DELETE:*)",
+      "Bash(gh api -XDELETE:*)",
+      "Bash(gh api --method DELETE:*)",
+      "Bash(gh api --method=DELETE:*)",
+      "Bash(gh api * -X DELETE*)",
+      "Bash(gh api * -XDELETE*)",
+      "Bash(gh api * --method DELETE*)",
+      "Bash(gh api * --method=DELETE*)",
+      "Bash(gh api -X delete*)",
+      "Bash(gh api -Xdelete*)",
+      "Bash(gh api --method delete*)",
+      "Bash(gh api --method=delete*)",
+      "Bash(gh api * -X delete*)",
+      "Bash(gh api * -Xdelete*)",
+      "Bash(gh api * --method delete*)",
+      "Bash(gh api * --method=delete*)"
     ]
   }
+}'
+
+ecrire_settings() {
+  mkdir -p "$HOME/.claude"
+  HARNESS_SETTINGS="$HARNESS_SETTINGS" python3 - "$HOME/.claude/settings.json" <<'PY'
+import json, os, sys
+chemin = sys.argv[1]
+harness = json.loads(os.environ["HARNESS_SETTINGS"])
+cible = {}
+if os.path.exists(chemin) and os.path.getsize(chemin) > 0:
+    try:
+        with open(chemin) as f:
+            cible = json.load(f)
+        if not isinstance(cible, dict):
+            raise ValueError("pas un objet JSON")
+    except ValueError as e:
+        sys.exit(f"harness/setup.sh : {chemin} illisible ({e}), laissé tel quel")
+cible["attribution"] = harness["attribution"]
+perms = cible.setdefault("permissions", {})
+if not isinstance(perms, dict) or not all(isinstance(perms.get(c, []), list) for c in ("allow", "deny")):
+    sys.exit(f"harness/setup.sh : {chemin} a des permissions mal formées, laissé tel quel")
+for cle in ("allow", "deny"):
+    regles = perms.setdefault(cle, [])
+    regles += [r for r in harness["permissions"][cle] if r not in regles]
+tmp = chemin + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(cible, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+os.replace(tmp, chemin)
+PY
 }
+
+# Sourcé (tests) : on s'arrête ici, rien n'est exécuté. Lancé par `| bash` ou
+# `bash setup.sh` : la suite s'exécute.
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ "${BASH_SOURCE[0]}" != "$0" ]; then
+  return 0
+fi
+
+# 1. Identité git : les commits sont à ton nom, pas « Claude »
+git config --global user.name "Gabin SIMOND"
+git config --global user.email "59763102+GabinSMD@users.noreply.github.com"
+#    La plateforme pose aussi « Claude <noreply@anthropic.com> » dans le dépôt
+#    cloné, et cette config locale l'emporte sur la globale. Les variables
+#    d'environnement, elles, l'emportent sur toute config : on les exporte dans
+#    les profils du shell, pour que le commit soit au bon nom même si la
+#    session oublie de corriger la config du dépôt.
+for profil in ~/.bashrc ~/.profile ~/.zshenv; do
+  grep -q 'GIT_AUTHOR_NAME=' "$profil" 2>/dev/null || cat >> "$profil" <<'EOF'
+export GIT_AUTHOR_NAME="Gabin SIMOND"
+export GIT_AUTHOR_EMAIL="59763102+GabinSMD@users.noreply.github.com"
+export GIT_COMMITTER_NAME="Gabin SIMOND"
+export GIT_COMMITTER_EMAIL="59763102+GabinSMD@users.noreply.github.com"
 EOF
+done
+
+# 2. Autorisations (voir ecrire_settings ci-dessus).
+ecrire_settings || echo "harness/setup.sh : autorisations non ecrites" >&2
 
 # 3. Instructions personnelles chargées dans toutes les sessions cloud
 # Regles : AGENTS.md (communes a toutes les sessions) + cloud/CLOUD.md (propres

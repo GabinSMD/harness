@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Tests de l'ecriture de ~/.claude/settings.json par cloud/setup.sh.
+# Sans reseau, sans Claude Code : on source setup.sh (qui ne fait alors que
+# definir ses fonctions) et on appelle ecrire_settings dans un HOME jetable.
+set -u
+cd "$(dirname "$0")/.." || exit 2
+fail=0
+ok() { echo "ok   $1"; }
+ko() { echo "ECHEC $1"; fail=1; }
+
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+S="$T/.claude/settings.json"
+
+# shellcheck source=../cloud/setup.sh
+. cloud/setup.sh
+type ecrire_settings >/dev/null 2>&1 && ok "setup.sh sourcable, ecrire_settings definie" || { ko "ecrire_settings absente"; exit 1; }
+[ ! -e "$T/.claude" ] && ok "sourcer setup.sh n'execute rien" || ko "sourcer setup.sh a ecrit quelque chose"
+
+# Lit une valeur du JSON : jq-like minimal avec python3.
+q() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$S" "$1"; }
+has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if sys.argv[3] in d["permissions"][sys.argv[2]] else 1)' "$S" "$1" "$2"; }
+
+# 1. Sans fichier existant : JSON valide, autorisations et refus attendus.
+HOME=$T ecrire_settings
+python3 -m json.tool "$S" >/dev/null && ok "JSON produit valide" || ko "JSON produit invalide"
+for r in "Bash(gh pr ready:*)" "Bash(gh pr merge:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
+         "Bash(gh issue create:*)" "Bash(gh api repos/*/issues/*/comments*)" "Bash(git push:*)"; do
+  has allow "$r" && ok "autorise : $r" || ko "autorisation manquante : $r"
+done
+for r in "Bash(git push --force:*)" "Bash(git push -f:*)" "Bash(git push origin main:*)" \
+         "Bash(git push origin master:*)" "Bash(git push origin develop:*)" \
+         "Bash(gh repo delete:*)" "Bash(gh api -X DELETE:*)" "Bash(gh api --method DELETE:*)"; do
+  has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
+done
+has deny "Bash(gh pr merge:*)" && ko "gh pr merge encore refuse (le refus l'emporterait)" || ok "gh pr merge n'est plus refuse"
+[ "$(q 'd["attribution"]')" = "{'commit': '', 'pr': ''}" ] && ok "attribution vide" || ko "attribution : $(q 'd.get("attribution")')"
+
+# Claude Code lit un « * » interne comme un caractere ordinaire quand la regle
+# finit par « :* » : la regle ne correspond alors a rien. Joker interne => « * » final.
+mix=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for k in ("allow","deny") for r in d["permissions"][k] if r.endswith(":*)") and "*" in r[:-3]))' "$S")
+[ -z "$mix" ] && ok "aucune regle ne melange * et :*" || ko "regles inoperantes (* et :*) : $mix"
+for r in "Bash(git push * --force*)" "Bash(gh api * -X DELETE*)" "Bash(gh api -X delete*)" \
+         "Bash(git push * *:main*)" "Bash(git push * --delete*)" "Bash(gh pr merge * --admin*)"; do
+  has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
+done
+
+# 2. Config existante preservee : cles inconnues, regles et attribution gardees.
+cat > "$S" <<'EOF'
+{
+  "model": "opus",
+  "env": { "FOO": "bar" },
+  "permissions": {
+    "allow": ["Bash(npm test:*)"],
+    "deny": ["Read(./.env)"],
+    "defaultMode": "auto"
+  }
+}
+EOF
+HOME=$T ecrire_settings
+python3 -m json.tool "$S" >/dev/null && ok "fusion : JSON valide" || ko "fusion : JSON invalide"
+[ "$(q 'd["model"]')" = opus ] && [ "$(q 'd["env"]["FOO"]')" = bar ] && ok "fusion : cles existantes gardees" || ko "fusion : cles existantes perdues"
+[ "$(q 'd["permissions"]["defaultMode"]')" = auto ] && ok "fusion : defaultMode garde" || ko "fusion : defaultMode perdu"
+has allow "Bash(npm test:*)" && has deny "Read(./.env)" && ok "fusion : regles existantes gardees" || ko "fusion : regles existantes perdues"
+has allow "Bash(gh pr ready:*)" && has deny "Bash(gh repo delete:*)" && ok "fusion : regles du harness ajoutees" || ko "fusion : regles du harness absentes"
+
+# 3. Second passage : rien n'est duplique, le fichier ne change pas.
+avant=$(cat "$S")
+HOME=$T ecrire_settings
+[ "$(cat "$S")" = "$avant" ] && ok "second passage : fichier identique" || ko "second passage : fichier modifie"
+dup=$(q 'sum(len(v)-len(set(v)) for v in (d["permissions"]["allow"], d["permissions"]["deny"]))')
+[ "$dup" = 0 ] && ok "second passage : aucun doublon" || ko "second passage : $dup doublon(s)"
+
+# 4. Fichier existant illisible : il n'est pas ecrase.
+echo '{ pas du json' > "$S"
+HOME=$T ecrire_settings 2>/dev/null
+[ "$(cat "$S")" = '{ pas du json' ] && ok "JSON existant invalide : laisse intact" || ko "JSON existant invalide : ecrase"
+
+# 4 bis. Permissions mal formees : fichier laisse intact, sans trace Python.
+echo '{"permissions": null}' > "$S"
+err=$(HOME=$T ecrire_settings 2>&1)
+[ "$(cat "$S")" = '{"permissions": null}' ] && ! grep -q Traceback <<<"$err" && ok "permissions mal formees : laisse intact" || ko "permissions mal formees : $err"
+
+# 5. Depot public : aucune regle ne nomme un depot ou une machine.
+HOME=$T; rm -f "$S"; ecrire_settings
+if grep -qE 'GabinSMD|penny|ecole-saas|homelab|FFD' "$S"; then ko "regle nominative dans settings.json"; else ok "regles generiques uniquement"; fi
+exit $fail
