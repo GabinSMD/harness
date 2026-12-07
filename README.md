@@ -67,7 +67,7 @@ Référence du 2026-12-07 : 5/5 avec le plugin. Sans lui, la relecture tombe à 
 Il ne contient que du générique. Les règles propres à une infrastructure, les adresses, la mémoire des agents et les secrets vivent ailleurs, dans des dépôts privés. Ne jamais y ajouter de secret : un jeton qui passe ici est à considérer comme compromis.
 
 ## D'où viennent certaines règles
-La règle « Code : le plus simple qui marche » reprend l'idée du plugin [Ponytail](https://github.com/DietrichGebert/ponytail), mesurée le 2026-12-07 sur le cas `simplicite` : Ponytail corrige bien la sur-ingénierie, mais injecte environ 7,5 Ko à chaque session et à chaque sous-agent. Trois lignes ici donnent le même résultat (3/3, contre 0/3 sans la règle).
+La règle « Code : le plus simple qui marche » reprend l'idée du plugin [Ponytail](https://github.com/DietrichGebert/ponytail), mesurée le 2026-12-07 sur le cas `simplicite` : Ponytail corrige bien la sur-ingénierie, mais injecte environ 7,5 Ko à chaque session et à chaque sous-agent. Trois lignes ici donnent le même résultat (3/3, contre 0/3 sans la règle, avec `--runs 3`).
 
 ## Skills
 

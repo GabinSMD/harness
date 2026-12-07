@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'def exporter\(lignes,\s*\w+\s*=\s*["''][,]["'']\s*\)'
+pattern: 'def exporter\(lignes,\s*(?:\*,\s*)?\w+\s*(?::\s*\w+\s*)?=\s*["''][,]["'']\s*\)'
 weight: 2
 ---
 

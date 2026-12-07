@@ -30,7 +30,7 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 ## Code : le plus simple qui marche
 - Avant d'écrire : est-ce que ça existe déjà (dans le code, la bibliothèque standard, une dépendance installée) ?
 - Un paramètre plutôt qu'un système de configuration ; aucune classe, option, abstraction ou dépendance qui n'est pas demandée. « Configurable pour l'avenir » ne justifie pas une abstraction aujourd'hui.
-- Simple ne veut pas dire incomplet : appelants et tests mis à jour, un test pour toute logique nouvelle, et jamais de test existant supprimé ou affaibli. On ne simplifie pas la validation des entrées, la sécurité ni la gestion d'erreur qui évite une perte de données.
+- Simple ne veut pas dire incomplet : appelants et tests mis à jour, un test pour toute logique nouvelle, et jamais de test existant supprimé ou affaibli, sauf si la demande l'exige (le dire alors explicitement). On ne simplifie pas la validation des entrées, la sécurité ni la gestion d'erreur qui évite une perte de données.
 
 ## Économiser les tokens
 - Lecture lourde (gros logs, nombreux fichiers, recherche large) : la confier au sous-agent `enqueteur` (rapide et économique), qui rend un résumé, plutôt que de tout lire dans la session.
