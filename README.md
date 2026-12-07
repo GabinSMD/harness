@@ -60,11 +60,14 @@ L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, contin
 claude plugin eval . --trust-plugin --scaffold --max-cost-usd 2 --no-publish
 ```
 
-Référence du 2026-12-01 : 4/4 avec le plugin ; sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés). Environ 0,60 $ par passage complet (deux bras). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
+Référence du 2026-12-07 : 5/5 avec le plugin. Sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés) et la simplicité à 33 % (une classe d'options inventée pour un seul paramètre). Environ 1,10 $ par passage complet (deux bras). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
 
 ## Ce dépôt est public
 
 Il ne contient que du générique. Les règles propres à une infrastructure, les adresses, la mémoire des agents et les secrets vivent ailleurs, dans des dépôts privés. Ne jamais y ajouter de secret : un jeton qui passe ici est à considérer comme compromis.
+
+## D'où viennent certaines règles
+La règle « Code : le plus simple qui marche » reprend l'idée du plugin [Ponytail](https://github.com/DietrichGebert/ponytail), mesurée le 2026-12-07 sur le cas `simplicite` : Ponytail corrige bien la sur-ingénierie, mais injecte environ 7,5 Ko à chaque session et à chaque sous-agent. Trois lignes ici donnent le même résultat (3/3, contre 0/3 sans la règle).
 
 ## Skills
 
