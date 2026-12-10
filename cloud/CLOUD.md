@@ -15,9 +15,10 @@
 Le mode auto refuse toute commande qui ne correspond pas exactement à une règle autorisée (FFD-Connect #1084).
 - Écrire la description dans un fichier avec l'outil Write, jamais avec un heredoc dans la même commande.
 - Chaque commande `gh` seule dans son appel : pas de `;`, `&&`, `|` ni de redirection.
-- Ouvrir : `gh pr create --draft -R <owner>/<repo> --base <branche-cible> --head <branche> --title "<titre>" --body-file <fichier>`.
-- Décrire : `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<fichier>` (`-X PATCH` juste après `gh api`) ou `gh pr edit <n> --body-file <fichier>`.
-- Passer en prête : `gh pr ready <n>`.
+- `gh pr create`, `gh pr edit` et `gh pr ready` échouent dans le cloud (HTTP 403, GraphQL indisponible, constaté le 10/12/2026) : passer par l'API REST, l'option `-X` juste après `gh api`.
+- Ouvrir : `gh api -X POST repos/<owner>/<repo>/pulls -f title="<titre>" -f head=<branche> -f base=<branche-cible> -F draft=true -F body=@<fichier>` (a marché pour harness #10 ; aucune règle ne l'autorise, le mode auto peut la refuser).
+- Décrire : `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<fichier>`.
+- Passer en prête : `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review` (indiquée par le proxy, pas encore testée).
 
 ## Une session, une tâche
 - Une session traite **une seule tâche** (une issue, un bug, une PR). Une autre tâche repérée en chemin est notée pour la passation, pas enchaînée.
