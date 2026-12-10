@@ -204,31 +204,42 @@ HOME=$T; rm -f "$S"; ecrire_settings
 if grep -qE 'GabinSMD|penny|ecole-saas|homelab|FFD' "$S"; then ko "regle nominative dans settings.json"; else ok "regles generiques uniquement"; fi
 
 # 6. Script gh-pr (cloud/gh-pr) : un faux `gh` en tete du PATH note ses
-# arguments, un par ligne. Entrees valides => appel attendu ; sinon refus, sans
-# aucun appel a gh.
-G="$T/ghpr"; mkdir -p "$G/bin" "$G/depot" "$G/dehors"
+# arguments, un par ligne, et ce qu'il recoit sur l'entree standard quand le
+# corps y est lu (`@-`). Entrees valides => appel attendu ; sinon refus, sans
+# aucun appel a gh. HOME pointe vers un dossier personnel jetable qui contient
+# un faux fichier de jeton gh.
+G="$T/ghpr"; mkdir -p "$G/bin" "$G/depot" "$G/dehors" "$G/home/.config/gh" "$G/home/w"
 cat > "$G/bin/gh" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$@" > "$GH_LOG"
+case "$*" in *@-*) cat > "$GH_LOG.in" ;; esac
 EOF
 chmod +x "$G/bin/gh"
 git -C "$G/depot" init -q
 echo "description" > "$G/depot/pr.md"; echo "jeton" > "$G/dehors/secret"
+echo "jeton" > "$G/home/.config/gh/hosts.yml"
 ln -s "$G/dehors/secret" "$G/depot/lien.md"; mkdir "$G/depot/dossier"
+ln "$G/dehors/secret" "$G/depot/dur.md"
+echo ".env" > "$G/depot/.gitignore"; echo "SECRET=x" > "$G/depot/.env"
 GHPR=$PWD/cloud/gh-pr
-lance() { rm -f "$G/log"; (cd "$G/depot" && PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" "$@") >/dev/null 2>&1; }
+# lance [dossier] -- args : gh-pr lance depuis le depot (ou le dossier donne).
+lance() {
+  local dir="$G/depot"; [ "${1:-}" = "-C" ] && { dir=$2; shift 2; }
+  rm -f "$G/log" "$G/log.in"
+  (cd "$dir" && HOME="$G/home" PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" "$@") </dev/null >/dev/null 2>&1
+}
 appel() { [ -f "$G/log" ] && paste -sd' ' "$G/log"; }
-D=$(cd "$G/depot" && pwd -P)
+corps() { [ "$(cat "$G/log.in" 2>/dev/null)" = description ]; }
 lance open o/r fix/9-x main "fix(x): titre; \$(id) & *" pr.md \
-  && [ "$(appel)" = "api --method POST repos/o/r/pulls -f title=fix(x): titre; \$(id) & * -f head=fix/9-x -f base=main -F draft=true -F body=@$D/pr.md --jq .html_url" ] \
-  && ok "gh-pr open : appel attendu" || ko "gh-pr open : $(appel)"
-lance body o/r 10 pr.md && [ "$(appel)" = "api --method PATCH repos/o/r/pulls/10 -F body=@$D/pr.md --jq .html_url" ] \
-  && ok "gh-pr body : appel attendu" || ko "gh-pr body : $(appel)"
+  && [ "$(appel)" = "api --method POST repos/o/r/pulls -f title=fix(x): titre; \$(id) & * -f head=fix/9-x -f base=main -F draft=true -F body=@- --jq .html_url" ] && corps \
+  && ok "gh-pr open : appel et corps attendus" || ko "gh-pr open : $(appel)"
+lance body o/r 10 pr.md && [ "$(appel)" = "api --method PATCH repos/o/r/pulls/10 -F body=@- --jq .html_url" ] && corps \
+  && ok "gh-pr body : appel et corps attendus" || ko "gh-pr body : $(appel)"
 lance ready o/r 10 && [ "$(appel)" = "api --method POST repos/o/r/pulls/10/ccr/ready_for_review" ] \
   && ok "gh-pr ready : appel attendu" || ko "gh-pr ready : $(appel)"
-lance comment o/r 11 pr.md && [ "$(appel)" = "api --method POST repos/o/r/issues/11/comments -F body=@$D/pr.md --jq .html_url" ] \
-  && ok "gh-pr comment : appel attendu" || ko "gh-pr comment : $(appel)"
-lance body o.o/r-r_1 10 ./dossier/../pr.md && [ "$(appel)" = "api --method PATCH repos/o.o/r-r_1/pulls/10 -F body=@$D/pr.md --jq .html_url" ] \
+lance comment o/r 11 pr.md && [ "$(appel)" = "api --method POST repos/o/r/issues/11/comments -F body=@- --jq .html_url" ] && corps \
+  && ok "gh-pr comment : appel et corps attendus" || ko "gh-pr comment : $(appel)"
+lance body o.o/r-r_1 10 ./dossier/../pr.md && [ "$(appel)" = "api --method PATCH repos/o.o/r-r_1/pulls/10 -F body=@- --jq .html_url" ] && corps \
   && ok "gh-pr body : chemin relatif normalise" || ko "gh-pr body : $(appel)"
 while IFS='|' read -r nom args; do
   eval "set -- $args"
@@ -245,9 +256,13 @@ numero vide|ready o/r ''
 fichier hors du depot|body o/r 1 $G/dehors/secret
 fichier remontant hors du depot|body o/r 1 ../dehors/secret
 lien symbolique vers l'exterieur|body o/r 1 lien.md
+lien physique vers l'exterieur|body o/r 1 dur.md
 dossier|body o/r 1 dossier
 fichier absent|body o/r 1 absent.md
-fichier du jeton gh|body o/r 1 $HOME/.config/gh/hosts.yml
+fichier du jeton gh|body o/r 1 $G/home/.config/gh/hosts.yml
+config git (.git/config)|comment o/r 1 .git/config
+dossier .git|comment o/r 1 .git
+fichier ignore par git (.env)|comment o/r 1 .env
 head avec espace|open o/r 'fix/x -f a' main t pr.md
 base avec tabulation|open o/r fix/x 'ma	in' t pr.md
 head vide|open o/r '' main t pr.md
@@ -265,6 +280,15 @@ comment : argument manquant|comment o/r 1
 sous-commande inconnue|merge o/r 1
 sans argument|
 EOF
-rm -f "$G/log"; (cd "$G/dehors" && PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" body o/r 1 secret) >/dev/null 2>&1 || [ -f "$G/log" ] \
+lance -C "$G/dehors" body o/r 1 secret || [ -f "$G/log" ] \
   && ko "gh-pr accepte : hors d'un depot git" || ok "gh-pr refuse : hors d'un depot git"
+# GIT_DIR fourni par l'environnement : ignore, le dossier courant n'est pas un depot.
+rm -f "$G/log"; (cd "$G/dehors" && GIT_DIR="$G/depot/.git" HOME="$G/home" PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" body o/r 1 secret) </dev/null >/dev/null 2>&1 || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : GIT_DIR vers un autre depot" || ok "gh-pr refuse : GIT_DIR vers un autre depot"
+# Depot cree autour du dossier personnel (git init dans HOME) : refuse.
+git -C "$G/home" init -q
+lance -C "$G/home/w" body o/r 1 ../.config/gh/hosts.yml || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : depot qui contient le dossier personnel" || ok "gh-pr refuse : depot qui contient le dossier personnel"
+lance -C "$G/home/w" body o/r 1 "$G/home/.config/gh/hosts.yml" || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : jeton gh via un depot autour de HOME" || ok "gh-pr refuse : jeton gh via un depot autour de HOME"
 exit $fail

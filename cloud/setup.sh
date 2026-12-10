@@ -206,7 +206,9 @@ EOF
 done
 
 # 2. Autorisations (voir ecrire_settings ci-dessus), et le script gh-pr qu'elles
-#    autorisent, installe en root : la session ne peut pas le modifier.
+#    autorisent. La session tourne en root et pourrait le reecrire : ce qui l'en
+#    empeche, c'est qu'aucune regle n'autorise cette ecriture (le mode auto la
+#    juge), pas les droits du fichier.
 ecrire_settings || echo "harness/setup.sh : autorisations non ecrites" >&2
 BASE=https://raw.githubusercontent.com/GabinSMD/harness/main
 if curl -fsSL --retry 3 "$BASE/cloud/gh-pr" -o /tmp/gh-pr.tmp; then

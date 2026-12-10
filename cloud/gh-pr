@@ -8,7 +8,8 @@
 #   gh-pr body  <owner/repo> <n> <fichier>                      description
 #   gh-pr ready <owner/repo> <n>                                 passer en prête
 #   gh-pr comment <owner/repo> <n> <fichier>                    commenter une issue ou une PR
-# Le fichier de description doit être un fichier ordinaire du dépôt git courant.
+# Le fichier de description doit être un fichier ordinaire du dépôt git courant
+# (voir fichier() ci-dessous) ; gh le lit sur l'entrée standard.
 set -euo pipefail
 
 usage() {
@@ -30,17 +31,29 @@ branche() {
   [[ "$1" =~ [[:space:][:cntrl:]] ]] && refus "branche invalide : $1"
   return 0
 }
-# Affiche le chemin réel du fichier, s'il est un fichier ordinaire du dépôt courant.
+# Ouvre sur le descripteur 3 le fichier de description, après vérification :
+# fichier ordinaire du dépôt git courant, hors de .git, non ignoré par git, sans
+# autre nom (lien physique), dans un dépôt qui ne contient pas le dossier
+# personnel. Les contrôles portent sur le fichier ouvert : le remplacer après
+# coup ne change pas ce qui est envoyé.
 fichier() {
-  local racine chemin
+  local racine chemin maison
   racine=$(git rev-parse --show-toplevel 2>/dev/null) || refus "pas dans un dépôt git"
   racine=$(realpath -e -- "$racine")
+  maison=$(realpath -m -- "${HOME:-/}")
+  case "$maison/" in "${racine%/}"/*) refus "dépôt trop large (contient $maison) : $racine" ;; esac
   chemin=$(realpath -e -- "$1" 2>/dev/null) || refus "fichier introuvable : $1"
   case "$chemin" in "$racine"/*) ;; *) refus "fichier hors du dépôt : $1" ;; esac
-  [ -f "$chemin" ] || refus "pas un fichier ordinaire : $1"
-  printf '%s\n' "$chemin"
+  case "$chemin/" in "$racine"/.git/*) refus "fichier interne à git : $1" ;; esac
+  git -C "$racine" check-ignore -q -- "$chemin" && refus "fichier ignoré par git : $1"
+  exec 3<"$chemin" || refus "fichier illisible : $1"
+  [ -f /dev/fd/3 ] || refus "pas un fichier ordinaire : $1"
+  [ "$(stat -L -c %h /dev/fd/3)" = 1 ] || refus "fichier avec plusieurs noms (lien physique) : $1"
+  [ "$(stat -L -c %d:%i /dev/fd/3)" = "$(stat -c %d:%i -- "$chemin")" ] || refus "fichier modifié pendant la vérification : $1"
 }
 
+# Le dépôt est celui du dossier courant, jamais un autre désigné par l'environnement.
+unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_CEILING_DIRECTORIES
 [ $# -ge 1 ] || usage
 cmd=$1; shift
 case "$cmd" in
@@ -48,15 +61,15 @@ case "$cmd" in
     [ $# -eq 5 ] || usage
     depot "$1"; branche "$2"; branche "$3"
     [ -n "$4" ] || refus "titre vide"
-    f=$(fichier "$5")
+    fichier "$5"
     exec gh api --method POST "repos/$1/pulls" -f "title=$4" -f "head=$2" -f "base=$3" \
-      -F draft=true -F "body=@$f" --jq .html_url
+      -F draft=true -F body=@- --jq .html_url <&3
     ;;
   body)
     [ $# -eq 3 ] || usage
     depot "$1"; numero "$2"
-    f=$(fichier "$3")
-    exec gh api --method PATCH "repos/$1/pulls/$2" -F "body=@$f" --jq .html_url
+    fichier "$3"
+    exec gh api --method PATCH "repos/$1/pulls/$2" -F body=@- --jq .html_url <&3
     ;;
   ready)
     [ $# -eq 2 ] || usage
@@ -66,8 +79,8 @@ case "$cmd" in
   comment)
     [ $# -eq 3 ] || usage
     depot "$1"; numero "$2"
-    f=$(fichier "$3")
-    exec gh api --method POST "repos/$1/issues/$2/comments" -F "body=@$f" --jq .html_url
+    fichier "$3"
+    exec gh api --method POST "repos/$1/issues/$2/comments" -F body=@- --jq .html_url <&3
     ;;
   *) usage ;;
 esac
