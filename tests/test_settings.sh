@@ -85,7 +85,8 @@ done
 for c in "gh api repos/o/r/pulls/1/merge -X PUT" "gh api repos/o/r/pulls/1/merge --method PUT" \
          "gh api -X PATCH repos/o/r/pulls/1/merge" "gh api --method PATCH repos/o/r/pulls/1/merge" \
          "gh api repos/o/r/pulls/1/merge -X PATCH -X PUT" "gh api repos/o/r/pulls/1 -X PATCH -X DELETE" \
-         "gh api repos/o/r/pulls/1 --method PATCH --method DELETE"; do
+         "gh api repos/o/r/pulls/1 --method PATCH --method DELETE" \
+         "gh api repos/o/r/issues/1/comments -X=DELETE" "gh api -X=delete repos/o/r/issues/1/comments"; do
   ! corresp allow "$c" || corresp deny "$c" && ok "pas autorise sans refus : $c" || ko "autorise sans refus : $c"
 done
 
