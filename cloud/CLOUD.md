@@ -13,7 +13,7 @@
 
 ## Ouvrir et décrire sa PR
 `gh pr …` échoue dans le cloud (GraphQL indisponible) et le mode auto refuse ce qui ne correspond à aucune règle autorisée. Seul le script `/usr/local/bin/gh-pr` est autorisé :
-- Écrire la description dans un fichier du dépôt avec l'outil Write (pas de heredoc), puis une commande seule dans son appel (pas de `;`, `&&`, `|` ni de redirection).
+- Écrire la description dans un fichier `.md` du dépôt, hors dossier caché et non ignoré par git (ex. `pr-body.md` à la racine), avec l'outil Write (pas de heredoc ; le supprimer ensuite), puis une commande seule dans son appel (pas de `;`, `&&`, `|` ni de redirection).
 - Ouvrir en brouillon : `/usr/local/bin/gh-pr open <owner/repo> <branche> <branche-cible> "<titre>" <fichier>`.
 - Décrire : `/usr/local/bin/gh-pr body <owner/repo> <n> <fichier>`.
 - Passer en prête : `/usr/local/bin/gh-pr ready <owner/repo> <n>`.
