@@ -1,0 +1,90 @@
+#!/bin/bash
+# gh-pr : ouvrir, décrire, passer en prête sa PR et commenter depuis une session cloud.
+# `gh pr …` échoue dans le cloud (GraphQL indisponible) et une règle `gh api`
+# à joker laisse viser n'importe quel endpoint (revue de harness #10). Ce script
+# construit lui-même l'appel REST, endpoint fixe, et seul lui est autorisé.
+# Installé en root par cloud/setup.sh dans /usr/local/bin/gh-pr.
+#   gh-pr open  <owner/repo> <head> <base> <titre> <fichier>   PR en brouillon
+#   gh-pr body  <owner/repo> <n> <fichier>                      description
+#   gh-pr ready <owner/repo> <n>                                 passer en prête
+#   gh-pr comment <owner/repo> <n> <fichier>                    commenter une issue ou une PR
+# Le fichier de description doit être un fichier .md du dépôt git courant
+# (voir fichier() ci-dessous) ; gh le lit sur l'entrée standard.
+set -euo pipefail
+
+usage() {
+  echo "usage : gh-pr open <owner/repo> <head> <base> <titre> <fichier>" >&2
+  echo "        gh-pr body <owner/repo> <n> <fichier>" >&2
+  echo "        gh-pr ready <owner/repo> <n>" >&2
+  echo "        gh-pr comment <owner/repo> <n> <fichier>" >&2
+  exit 2
+}
+refus() { echo "gh-pr : $1" >&2; exit 2; }
+
+depot() {
+  [[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refus "owner/repo invalide : $1"
+  case "/$1/" in */./*|*/../*) refus "owner/repo invalide : $1" ;; esac
+}
+numero() { [[ "$1" =~ ^[0-9]+$ ]] || refus "numéro de PR invalide : $1"; }
+branche() {
+  [ -n "$1" ] || refus "branche vide"
+  [[ "$1" =~ [[:space:][:cntrl:]] ]] && refus "branche invalide : $1"
+  return 0
+}
+# Ouvre sur le descripteur 3 le fichier de description, puis le vérifie tel
+# qu'il a été ouvert (chemin lu dans /proc/self/fd/3) : échanger un dossier du
+# chemin pendant la vérification ne change donc rien. Il doit être un fichier
+# .md ordinaire, sans autre nom (lien physique), hors de tout dossier caché
+# (.git, .config…), non ignoré par git, dans le dépôt git courant, dont le
+# dossier git est <racine>/.git et qui ne contient pas le dossier personnel.
+fichier() {
+  local racine dotgit chemin maison rc
+  racine=$(git rev-parse --show-toplevel 2>/dev/null) || refus "pas dans un dépôt git"
+  racine=$(realpath -e -- "$racine")
+  dotgit=$(git rev-parse --absolute-git-dir 2>/dev/null) || refus "pas dans un dépôt git"
+  [ "$(realpath -e -- "$dotgit")" = "$racine/.git" ] || refus "dossier git inattendu (core.worktree, worktree, sous-module) : $dotgit"
+  maison=$(realpath -m -- "${HOME:-/}")
+  case "$maison/" in "${racine%/}"/*) refus "dépôt trop large (contient $maison) : $racine" ;; esac
+  { exec 3<"$1"; } 2>/dev/null || refus "fichier illisible : $1"
+  chemin=$(readlink -e /proc/self/fd/3) || refus "fichier introuvable : $1"
+  [ -f /dev/fd/3 ] || refus "pas un fichier ordinaire : $1"
+  case "$chemin" in *.md) ;; *) refus "pas un fichier .md : $1" ;; esac
+  case "$chemin" in "$racine"/*) ;; *) refus "fichier hors du dépôt : $1" ;; esac
+  case "$chemin" in */.*) refus "fichier dans un dossier caché : $1" ;; esac
+  [ "$(stat -L -c %h /dev/fd/3)" = 1 ] || refus "fichier avec plusieurs noms (lien physique) : $1"
+  rc=0; git -C "$racine" check-ignore -q -- "$chemin" 2>/dev/null || rc=$?
+  [ "$rc" = 1 ] || refus "fichier ignoré par git, ou erreur git : $1"
+}
+
+# Le dépôt est celui du dossier courant, jamais un autre désigné par l'environnement.
+unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_CEILING_DIRECTORIES
+[ $# -ge 1 ] || usage
+cmd=$1; shift
+case "$cmd" in
+  open)
+    [ $# -eq 5 ] || usage
+    depot "$1"; branche "$2"; branche "$3"
+    [ -n "$4" ] || refus "titre vide"
+    fichier "$5"
+    exec gh api --method POST "repos/$1/pulls" -f "title=$4" -f "head=$2" -f "base=$3" \
+      -F draft=true -F body=@- --jq .html_url <&3
+    ;;
+  body)
+    [ $# -eq 3 ] || usage
+    depot "$1"; numero "$2"
+    fichier "$3"
+    exec gh api --method PATCH "repos/$1/pulls/$2" -F body=@- --jq .html_url <&3
+    ;;
+  ready)
+    [ $# -eq 2 ] || usage
+    depot "$1"; numero "$2"
+    exec gh api --method POST "repos/$1/pulls/$2/ccr/ready_for_review"
+    ;;
+  comment)
+    [ $# -eq 3 ] || usage
+    depot "$1"; numero "$2"
+    fichier "$3"
+    exec gh api --method POST "repos/$1/issues/$2/comments" -F body=@- --jq .html_url <&3
+    ;;
+  *) usage ;;
+esac

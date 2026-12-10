@@ -15,6 +15,15 @@
 # « Claude <noreply@anthropic.com> » dans le dépôt cloné, et la règle
 # « Identité des commits » demande de la corriger avant le premier commit
 # (ecole-saas #428, 23/11/2026).
+# Ouvrir, décrire et passer en prête une PR : `gh pr …` échoue dans le cloud
+# (GraphQL indisponible, issue #9) et une règle `gh api` à joker peut viser
+# n'importe quel endpoint (revue de #10). Seul le script /usr/local/bin/gh-pr
+# (cloud/gh-pr, installé en root en section 2) est autorisé, une règle par
+# sous-commande : open, body, ready, comment (issue #11). Il construit l'appel
+# REST lui-même.
+# Refusés aussi, quel que soit l'ordre des arguments : écrire une revue
+# (approbation), toucher aux refs git, à la protection de branche, transférer
+# le dépôt, écrire un fichier par l'API (contents), lancer un workflow.
 # Refusés quoi qu'il arrive : fusionner une PR (gh pr merge, API REST, fusion
 # automatique), forcer un push, pousser sur une branche longue, supprimer un
 # dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur une
@@ -44,11 +53,13 @@ HARNESS_SETTINGS='{
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)",
       "Bash(gh pr ready:*)",
-      "Bash(gh api -X PATCH repos/*/pulls/*)",
+      "Bash(/usr/local/bin/gh-pr open:*)",
+      "Bash(/usr/local/bin/gh-pr body:*)",
+      "Bash(/usr/local/bin/gh-pr ready:*)",
+      "Bash(/usr/local/bin/gh-pr comment:*)",
       "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
-      "Bash(gh issue close:*)",
-      "Bash(gh api repos/*/issues/*/comments*)"
+      "Bash(gh issue close:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
@@ -95,11 +106,36 @@ HARNESS_SETTINGS='{
       "Bash(gh api *repos/*/merges*)",
       "Bash(gh api *mergePullRequest*)",
       "Bash(gh api *enablePullRequestAutoMerge*)",
+      "Bash(gh api -X POST *pulls/*/reviews*)",
+      "Bash(gh api* -X*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* -X*)",
+      "Bash(gh api* --method*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* --method*)",
+      "Bash(gh api* -f*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* -f*)",
+      "Bash(gh api* -F*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* -F*)",
+      "Bash(gh api* --field*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* --field*)",
+      "Bash(gh api* --raw-field*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* --raw-field*)",
+      "Bash(gh api* --input*pulls/*/reviews*)",
+      "Bash(gh api*pulls/*/reviews* --input*)",
+      "Bash(gh api *git/refs*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api */transfer*)",
+      "Bash(gh api *actions/workflows/*/dispatches*)",
+      "Bash(gh api* -X*/contents/*)",
+      "Bash(gh api*/contents/* -X*)",
+      "Bash(gh api* --method*/contents/*)",
+      "Bash(gh api*/contents/* --method*)",
       "Bash(gh repo delete:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api -XDELETE:*)",
       "Bash(gh api --method DELETE:*)",
       "Bash(gh api --method=DELETE:*)",
+      "Bash(gh api *-X=DELETE*)",
+      "Bash(gh api *-X=delete*)",
       "Bash(gh api * -X DELETE*)",
       "Bash(gh api * -XDELETE*)",
       "Bash(gh api * --method DELETE*)",
@@ -169,8 +205,19 @@ export GIT_COMMITTER_EMAIL="59763102+GabinSMD@users.noreply.github.com"
 EOF
 done
 
-# 2. Autorisations (voir ecrire_settings ci-dessus).
+# 2. Autorisations (voir ecrire_settings ci-dessus), et le script gh-pr qu'elles
+#    autorisent. La session tourne en root et pourrait le reecrire : ce qui l'en
+#    empeche, c'est qu'aucune regle n'autorise cette ecriture (le mode auto la
+#    juge), pas les droits du fichier.
 ecrire_settings || echo "harness/setup.sh : autorisations non ecrites" >&2
+BASE=https://raw.githubusercontent.com/GabinSMD/harness/main
+if curl -fsSL --retry 3 "$BASE/cloud/gh-pr" -o /tmp/gh-pr.tmp; then
+  install -m 755 -o root -g root /tmp/gh-pr.tmp /usr/local/bin/gh-pr \
+    || echo "harness/setup.sh : gh-pr non installe" >&2
+else
+  echo "harness/setup.sh : gh-pr injoignable, non installe" >&2
+fi
+rm -f /tmp/gh-pr.tmp
 
 # 3. Instructions personnelles chargées dans toutes les sessions cloud
 # Regles : AGENTS.md (communes a toutes les sessions) + cloud/CLOUD.md (propres
@@ -178,7 +225,6 @@ ecrire_settings || echo "harness/setup.sh : autorisations non ecrites" >&2
 # plugin s'installe : c'est le chemin le plus sur pour une session cloud (le
 # hook du plugin se tait alors, pas de doublon). Un echec de telechargement ne
 # bloque pas le demarrage : il le signale et garde la version precedente.
-BASE=https://raw.githubusercontent.com/GabinSMD/harness/main
 if curl -fsSL --retry 3 "$BASE/AGENTS.md" -o ~/.claude/AGENTS.tmp \
    && curl -fsSL --retry 3 "$BASE/cloud/CLOUD.md" -o ~/.claude/CLOUD.tmp; then
   { cat ~/.claude/AGENTS.tmp; echo; cat ~/.claude/CLOUD.tmp; } > ~/.claude/CLAUDE.md
