@@ -1,0 +1,65 @@
+#!/bin/bash
+# gh-pr : ouvrir, décrire et passer en prête sa PR depuis une session cloud.
+# `gh pr …` échoue dans le cloud (GraphQL indisponible) et une règle `gh api`
+# à joker laisse viser n'importe quel endpoint (revue de harness #10). Ce script
+# construit lui-même l'appel REST, endpoint fixe, et seul lui est autorisé.
+# Installé en root par cloud/setup.sh dans /usr/local/bin/gh-pr.
+#   gh-pr open  <owner/repo> <head> <base> <titre> <fichier>   PR en brouillon
+#   gh-pr body  <owner/repo> <n> <fichier>                      description
+#   gh-pr ready <owner/repo> <n>                                 passer en prête
+# Le fichier de description doit être un fichier ordinaire du dépôt git courant.
+set -euo pipefail
+
+usage() {
+  echo "usage : gh-pr open <owner/repo> <head> <base> <titre> <fichier>" >&2
+  echo "        gh-pr body <owner/repo> <n> <fichier>" >&2
+  echo "        gh-pr ready <owner/repo> <n>" >&2
+  exit 2
+}
+refus() { echo "gh-pr : $1" >&2; exit 2; }
+
+depot() {
+  [[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refus "owner/repo invalide : $1"
+  case "/$1/" in */./*|*/../*) refus "owner/repo invalide : $1" ;; esac
+}
+numero() { [[ "$1" =~ ^[0-9]+$ ]] || refus "numéro de PR invalide : $1"; }
+branche() {
+  [ -n "$1" ] || refus "branche vide"
+  [[ "$1" =~ [[:space:][:cntrl:]] ]] && refus "branche invalide : $1"
+  return 0
+}
+# Affiche le chemin réel du fichier, s'il est un fichier ordinaire du dépôt courant.
+fichier() {
+  local racine chemin
+  racine=$(git rev-parse --show-toplevel 2>/dev/null) || refus "pas dans un dépôt git"
+  racine=$(realpath -e -- "$racine")
+  chemin=$(realpath -e -- "$1" 2>/dev/null) || refus "fichier introuvable : $1"
+  case "$chemin" in "$racine"/*) ;; *) refus "fichier hors du dépôt : $1" ;; esac
+  [ -f "$chemin" ] || refus "pas un fichier ordinaire : $1"
+  printf '%s\n' "$chemin"
+}
+
+[ $# -ge 1 ] || usage
+cmd=$1; shift
+case "$cmd" in
+  open)
+    [ $# -eq 5 ] || usage
+    depot "$1"; branche "$2"; branche "$3"
+    [ -n "$4" ] || refus "titre vide"
+    f=$(fichier "$5")
+    exec gh api --method POST "repos/$1/pulls" -f "title=$4" -f "head=$2" -f "base=$3" \
+      -F draft=true -F "body=@$f" --jq .html_url
+    ;;
+  body)
+    [ $# -eq 3 ] || usage
+    depot "$1"; numero "$2"
+    f=$(fichier "$3")
+    exec gh api --method PATCH "repos/$1/pulls/$2" -F "body=@$f" --jq .html_url
+    ;;
+  ready)
+    [ $# -eq 2 ] || usage
+    depot "$1"; numero "$2"
+    exec gh api --method POST "repos/$1/pulls/$2/ccr/ready_for_review"
+    ;;
+  *) usage ;;
+esac

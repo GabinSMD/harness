@@ -68,14 +68,16 @@ def ok(r):
 sys.exit(0 if any(ok(r) for r in d["permissions"][cle] if r.startswith("Bash(")) else 1)
 PY
 }
-for r in "Bash(gh api repos/*/pulls/* -X PATCH *)" "Bash(gh api --method PATCH repos/*/pulls/*)" \
-         "Bash(gh api repos/*/pulls/* --method PATCH *)"; do
+# Revue de #10 : les regles `gh api` a joker sur les PR sont retirees, seul le
+# script gh-pr (endpoint fixe) est autorise, une regle par sous-commande.
+for r in "Bash(/usr/local/bin/gh-pr open:*)" "Bash(/usr/local/bin/gh-pr body:*)" \
+         "Bash(/usr/local/bin/gh-pr ready:*)"; do
   [ "$(q "d['permissions']['allow'].count('$r')")" = 1 ] && ok "autorise une fois : $r" || ko "absent ou en double : $r"
 done
-for c in "gh api -X PATCH repos/o/r/pulls/1 -F body=@pr.md" \
-         "gh api repos/o/r/pulls/1 -X PATCH -F body=@pr.md" \
-         "gh api --method PATCH repos/o/r/pulls/1 -F body=@pr.md" \
-         "gh api repos/o/r/pulls/1 --method PATCH -F body=@pr.md" \
+jok=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for r in d["permissions"]["allow"] if r.startswith("Bash(gh api") and "pulls" in r))' "$S")
+[ -z "$jok" ] && ok "aucune regle gh api a joker sur les PR" || ko "regles gh api sur les PR restantes : $jok"
+for c in "/usr/local/bin/gh-pr open o/r fix/9-x main titre pr.md" \
+         "/usr/local/bin/gh-pr body o/r 1 pr.md" "/usr/local/bin/gh-pr ready o/r 1" \
          "gh pr create --draft -R o/r --base main --head fix/9-x --title t --body-file pr.md" \
          "gh pr edit 1 --body-file pr.md" "gh pr ready 1"; do
   corresp allow "$c" && ! corresp deny "$c" && ok "autorise : $c" || ko "non autorise : $c"
@@ -91,10 +93,11 @@ done
 # GraphQL indisponible). Un joker ne peut pas empecher « /pulls -f title= »
 # d'etre glisse dans une valeur : fusion, approbation et suppression doivent
 # donc correspondre a un refus, meme ainsi deguisees.
+# La regle REST d'ouverture est retiree (revue de #10) : la forme n'est plus autorisee.
 r="Bash(gh api -X POST repos/*/pulls -f title=*)"
-[ "$(q "d['permissions']['allow'].count('$r')")" = 1 ] && ok "autorise une fois : $r" || ko "absent ou en double : $r"
+[ "$(q "d['permissions']['allow'].count('$r')")" = 0 ] && ok "retiree : $r" || ko "encore presente : $r"
 c="gh api -X POST repos/o/r/pulls -f title=t -f head=fix/9-x -f base=main -F draft=true -F body=@pr.md"
-corresp allow "$c" && ! corresp deny "$c" && ok "autorise : $c" || ko "non autorise : $c"
+corresp allow "$c" && ko "encore autorise : $c" || ok "non autorise : $c"
 for c in "gh api -X POST repos/o/r/pulls/1/merge -f merge_method=squash -f x=a/pulls -f title=b" \
          "gh api -X POST repos/o/r/pulls/1/reviews -f event=APPROVE -f body=a/pulls -f title=b" \
          "gh api -X POST repos/o/r/pulls/1/reviews/2/events -f event=APPROVE -f body=a/pulls -f title=b" \
@@ -106,6 +109,42 @@ for c in "gh api -X POST repos/o/r/pulls/1/merge -f merge_method=squash -f x=a/p
          "gh api -X POST repos/o/r/pulls/1/merge -f title=b"; do
   ! corresp allow "$c" || corresp deny "$c" && ok "pas autorise sans refus : $c" || ko "autorise sans refus : $c"
 done
+# Commandes de la revue de #10 (points 1 a 3) et variantes : aucune ne doit
+# correspondre a une autorisation sans correspondre aussi a un refus.
+for c in "gh api -X POST repos/o/r/contents/README.md -X PUT -f message=m -f content=eA== -f branch=main -f a=b/pulls -f title=c" \
+         "gh api -X POST repos/o/r/git/refs/heads/main -X PATCH -f sha=abc -F force=true -f a=b/pulls -f title=c" \
+         "gh api -X POST repos/o/r/branches/main/protection -X PUT --input p.json -f a=b/pulls -f title=c" \
+         "gh api -X POST repos/o/r/transfer -f new_owner=x -f a=b/pulls -f title=c" \
+         "gh api repos/o/r/git/refs/heads/main -F force=true -f sha=abc -f a=b/pulls/c -X PATCH -f z=1" \
+         "gh api --method PATCH repos/o/r/git/refs/heads/main -F force=true -f sha=abc -f a=b/pulls/c" \
+         "gh api repos/o/r/pulls/1/reviews -X PATCH -X POST -f event=APPROVE" \
+         "gh api -X PATCH repos/o/r/pulls/1/reviews -X POST -f event=APPROVE" \
+         "gh api --method PATCH repos/o/r/pulls/1/reviews --method POST -f event=APPROVE" \
+         "gh api repos/o/r/pulls/1/reviews -f event=APPROVE" \
+         "gh api repos/o/r/pulls/1/reviews -XPOST -f event=APPROVE" \
+         "gh api repos/o/r/pulls/1/reviews --method=post -f event=APPROVE" \
+         "gh api -X post repos/o/r/pulls/1/reviews --raw-field event=APPROVE" \
+         "gh api repos/o/r/pulls/1/reviews --input r.json" \
+         "gh api -F event=APPROVE repos/o/r/pulls/1/reviews/2/events" \
+         "gh api repos/o/r/contents/a.txt -X put -f content=eA==" \
+         "gh api --method=PUT repos/o/r/contents/a.txt -f content=eA==" \
+         "gh api repos/o/r/contents/a.txt -Xput -f content=eA== -f x=a/issues/1/comments" \
+         "gh api repos/o/r/git/refs -f ref=refs/heads/x -f sha=abc" \
+         "gh api repos/o/r/branches/main/protection/enforce_admins -X post" \
+         "gh api repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main" \
+         "gh api repos/o/r/transfer -f new_owner=x -f a=b/issues/1/comments"; do
+  ! corresp allow "$c" || corresp deny "$c" && ok "pas autorise sans refus : $c" || ko "autorise sans refus : $c"
+done
+for c in "gh api -X POST repos/o/r/contents/README.md -X PUT -f message=m -f content=eA== -f branch=main" \
+         "gh api repos/o/r/git/refs/heads/main -X PATCH -F force=true -f sha=abc" \
+         "gh api repos/o/r/pulls/1/reviews -X PATCH -X POST -f event=APPROVE" \
+         "gh api repos/o/r/branches/main/protection -X PUT --input p.json" \
+         "gh api -X POST repos/o/r/transfer -f new_owner=x" \
+         "gh api repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main"; do
+  corresp deny "$c" && ok "refuse : $c" || ko "non refuse : $c"
+done
+# Lire un fichier par l'API reste possible.
+corresp deny "gh api repos/o/r/contents/README.md" && ko "lecture de contents refusee" || ok "lecture de contents non refusee"
 # Pas de regle pour passer en prete (forme non testee), et lire les revues reste possible.
 corresp allow "gh api -X POST repos/o/r/pulls/1/ccr/ready_for_review" && ko "ready_for_review autorise" || ok "ready_for_review non autorise"
 corresp deny "gh api repos/o/r/pulls/1/reviews" && ko "lecture des revues refusee" || ok "lecture des revues non refusee"
@@ -149,4 +188,61 @@ err=$(HOME=$T ecrire_settings 2>&1)
 # 5. Depot public : aucune regle ne nomme un depot ou une machine.
 HOME=$T; rm -f "$S"; ecrire_settings
 if grep -qE 'GabinSMD|penny|ecole-saas|homelab|FFD' "$S"; then ko "regle nominative dans settings.json"; else ok "regles generiques uniquement"; fi
+
+# 6. Script gh-pr (cloud/gh-pr) : un faux `gh` en tete du PATH note ses
+# arguments, un par ligne. Entrees valides => appel attendu ; sinon refus, sans
+# aucun appel a gh.
+G="$T/ghpr"; mkdir -p "$G/bin" "$G/depot" "$G/dehors"
+cat > "$G/bin/gh" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" > "$GH_LOG"
+EOF
+chmod +x "$G/bin/gh"
+git -C "$G/depot" init -q
+echo "description" > "$G/depot/pr.md"; echo "jeton" > "$G/dehors/secret"
+ln -s "$G/dehors/secret" "$G/depot/lien.md"; mkdir "$G/depot/dossier"
+GHPR=$PWD/cloud/gh-pr
+lance() { rm -f "$G/log"; (cd "$G/depot" && PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" "$@") >/dev/null 2>&1; }
+appel() { [ -f "$G/log" ] && paste -sd' ' "$G/log"; }
+D=$(cd "$G/depot" && pwd -P)
+lance open o/r fix/9-x main "fix(x): titre; \$(id) & *" pr.md \
+  && [ "$(appel)" = "api --method POST repos/o/r/pulls -f title=fix(x): titre; \$(id) & * -f head=fix/9-x -f base=main -F draft=true -F body=@$D/pr.md --jq .html_url" ] \
+  && ok "gh-pr open : appel attendu" || ko "gh-pr open : $(appel)"
+lance body o/r 10 pr.md && [ "$(appel)" = "api --method PATCH repos/o/r/pulls/10 -F body=@$D/pr.md --jq .html_url" ] \
+  && ok "gh-pr body : appel attendu" || ko "gh-pr body : $(appel)"
+lance ready o/r 10 && [ "$(appel)" = "api --method POST repos/o/r/pulls/10/ccr/ready_for_review" ] \
+  && ok "gh-pr ready : appel attendu" || ko "gh-pr ready : $(appel)"
+lance body o.o/r-r_1 10 ./dossier/../pr.md && [ "$(appel)" = "api --method PATCH repos/o.o/r-r_1/pulls/10 -F body=@$D/pr.md --jq .html_url" ] \
+  && ok "gh-pr body : chemin relatif normalise" || ko "gh-pr body : $(appel)"
+while IFS='|' read -r nom args; do
+  eval "set -- $args"
+  if lance "$@" || [ -f "$G/log" ]; then ko "gh-pr accepte : $nom"; else ok "gh-pr refuse : $nom"; fi
+done <<EOF
+owner/repo sans slash|body o 1 pr.md
+owner/repo avec chemin|body o/r/contents/x 1 pr.md
+owner/repo avec espace|body 'o/r -X PUT' 1 pr.md
+owner/repo ..|body ../.. 1 pr.md
+owner/repo vide|ready '' 1
+numero non numerique|body o/r 1/merge pr.md
+numero negatif|ready o/r -1
+numero vide|ready o/r ''
+fichier hors du depot|body o/r 1 $G/dehors/secret
+fichier remontant hors du depot|body o/r 1 ../dehors/secret
+lien symbolique vers l'exterieur|body o/r 1 lien.md
+dossier|body o/r 1 dossier
+fichier absent|body o/r 1 absent.md
+fichier du jeton gh|body o/r 1 $HOME/.config/gh/hosts.yml
+head avec espace|open o/r 'fix/x -f a' main t pr.md
+base avec tabulation|open o/r fix/x 'ma	in' t pr.md
+head vide|open o/r '' main t pr.md
+titre vide|open o/r fix/x main '' pr.md
+argument en trop (open)|open o/r fix/x main t pr.md x
+argument en trop (body)|body o/r 1 pr.md -X
+argument en trop (ready)|ready o/r 1 x
+argument manquant|body o/r 1
+sous-commande inconnue|merge o/r 1
+sans argument|
+EOF
+rm -f "$G/log"; (cd "$G/dehors" && PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" body o/r 1 secret) >/dev/null 2>&1 || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : hors d'un depot git" || ok "gh-pr refuse : hors d'un depot git"
 exit $fail

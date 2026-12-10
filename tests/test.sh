@@ -31,7 +31,7 @@ for a in agents/*.md; do
 done
 
 # 5. Scripts shell valides.
-for s in cloud/setup.sh scripts/regles.sh tests/test_settings.sh; do bash -n "$s" && ok "$s : syntaxe" || ko "$s : syntaxe"; done
+for s in cloud/setup.sh cloud/gh-pr scripts/regles.sh tests/test_settings.sh; do bash -n "$s" && ok "$s : syntaxe" || ko "$s : syntaxe"; done
 
 # 6. Depot PUBLIC : rien qui revele une infra privee.
 if grep -rInE '192\.168\.[0-9]+\.[0-9]+|\.home\.gabin|100\.[0-9]+\.[0-9]+\.[0-9]+|sk-ant-[a-z0-9]+-' --exclude-dir=.git --exclude=test.sh . ; then
