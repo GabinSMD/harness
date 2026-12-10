@@ -220,7 +220,9 @@ echo "description" > "$G/depot/pr.md"; echo "jeton" > "$G/dehors/secret"
 echo "jeton" > "$G/home/.config/gh/hosts.yml"
 ln -s "$G/dehors/secret" "$G/depot/lien.md"; mkdir "$G/depot/dossier"
 ln "$G/dehors/secret" "$G/depot/dur.md"
-echo ".env" > "$G/depot/.gitignore"; echo "SECRET=x" > "$G/depot/.env"
+printf '.env\nbrouillon.md\n' > "$G/depot/.gitignore"; echo "SECRET=x" > "$G/depot/.env"
+echo "brouillon" > "$G/depot/brouillon.md"; echo "pas du markdown" > "$G/depot/notes.txt"
+mkdir "$G/depot/.cache"; echo "cache" > "$G/depot/.cache/c.md"
 GHPR=$PWD/cloud/gh-pr
 # lance [dossier] -- args : gh-pr lance depuis le depot (ou le dossier donne).
 lance() {
@@ -262,7 +264,10 @@ fichier absent|body o/r 1 absent.md
 fichier du jeton gh|body o/r 1 $G/home/.config/gh/hosts.yml
 config git (.git/config)|comment o/r 1 .git/config
 dossier .git|comment o/r 1 .git
-fichier ignore par git (.env)|comment o/r 1 .env
+fichier cache (.env)|comment o/r 1 .env
+fichier ignore par git|comment o/r 1 brouillon.md
+fichier qui n'est pas en .md|comment o/r 1 notes.txt
+fichier .md dans un dossier cache|comment o/r 1 .cache/c.md
 head avec espace|open o/r 'fix/x -f a' main t pr.md
 base avec tabulation|open o/r fix/x 'ma	in' t pr.md
 head vide|open o/r '' main t pr.md
@@ -291,4 +296,23 @@ lance -C "$G/home/w" body o/r 1 ../.config/gh/hosts.yml || [ -f "$G/log" ] \
   && ko "gh-pr accepte : depot qui contient le dossier personnel" || ok "gh-pr refuse : depot qui contient le dossier personnel"
 lance -C "$G/home/w" body o/r 1 "$G/home/.config/gh/hosts.yml" || [ -f "$G/log" ] \
   && ko "gh-pr accepte : jeton gh via un depot autour de HOME" || ok "gh-pr refuse : jeton gh via un depot autour de HOME"
+# Un refus dit pourquoi (le message ne doit pas etre avale par une redirection).
+msg=$(cd "$G/depot" && HOME="$G/home" PATH="$G/bin:$PATH" GH_LOG="$G/log" "$GHPR" body o/r 1 notes.txt 2>&1 </dev/null)
+[ "$msg" = "gh-pr : pas un fichier .md : notes.txt" ] && ok "gh-pr : message de refus affiche" || ko "gh-pr : message de refus : $msg"
+# Depot cree dans un sous-dossier cache du dossier personnel (git init ~/.config/gh) :
+# le jeton (hosts.yml) n'est pas un .md, et un .md y est dans un dossier cache.
+git -C "$G/home/.config/gh" init -q; echo "x" > "$G/home/.config/gh/notes.md"
+lance -C "$G/home/.config/gh" body o/r 1 hosts.yml || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : jeton gh via git init dans ~/.config/gh" || ok "gh-pr refuse : jeton gh via git init dans ~/.config/gh"
+lance -C "$G/home/.config/gh" body o/r 1 notes.md || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : .md dans ~/.config/gh" || ok "gh-pr refuse : .md dans ~/.config/gh"
+# Depot cree autour d'un dossier systeme (git init /etc) : /etc/shadow n'est pas un .md.
+mkdir -p "$G/etc"; echo "root:secret" > "$G/etc/shadow"; git -C "$G/etc" init -q
+lance -C "$G/etc" body o/r 1 shadow || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : fichier systeme via git init" || ok "gh-pr refuse : fichier systeme via git init"
+# core.worktree deplace la racine du depot vers un dossier exterieur : refuse.
+mkdir -p "$G/wt/repo" "$G/wt/secret"; echo "TOPSECRET" > "$G/wt/secret/s.md"
+git -C "$G/wt/repo" init -q; git -C "$G/wt/repo" config core.worktree "$G/wt/secret"
+lance -C "$G/wt/repo" body o/r 1 "$G/wt/secret/s.md" || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : core.worktree vers un dossier exterieur" || ok "gh-pr refuse : core.worktree vers un dossier exterieur"
 exit $fail

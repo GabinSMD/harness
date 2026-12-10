@@ -8,7 +8,7 @@
 #   gh-pr body  <owner/repo> <n> <fichier>                      description
 #   gh-pr ready <owner/repo> <n>                                 passer en prête
 #   gh-pr comment <owner/repo> <n> <fichier>                    commenter une issue ou une PR
-# Le fichier de description doit être un fichier ordinaire du dépôt git courant
+# Le fichier de description doit être un fichier .md du dépôt git courant
 # (voir fichier() ci-dessous) ; gh le lit sur l'entrée standard.
 set -euo pipefail
 
@@ -31,25 +31,29 @@ branche() {
   [[ "$1" =~ [[:space:][:cntrl:]] ]] && refus "branche invalide : $1"
   return 0
 }
-# Ouvre sur le descripteur 3 le fichier de description, après vérification :
-# fichier ordinaire du dépôt git courant, hors de .git, non ignoré par git, sans
-# autre nom (lien physique), dans un dépôt qui ne contient pas le dossier
-# personnel. Les contrôles portent sur le fichier ouvert : le remplacer après
-# coup ne change pas ce qui est envoyé.
+# Ouvre sur le descripteur 3 le fichier de description, puis le vérifie tel
+# qu'il a été ouvert (chemin lu dans /proc/self/fd/3) : échanger un dossier du
+# chemin pendant la vérification ne change donc rien. Il doit être un fichier
+# .md ordinaire, sans autre nom (lien physique), hors de tout dossier caché
+# (.git, .config…), non ignoré par git, dans le dépôt git courant, dont le
+# dossier git est <racine>/.git et qui ne contient pas le dossier personnel.
 fichier() {
-  local racine chemin maison
+  local racine dotgit chemin maison rc
   racine=$(git rev-parse --show-toplevel 2>/dev/null) || refus "pas dans un dépôt git"
   racine=$(realpath -e -- "$racine")
+  dotgit=$(git rev-parse --absolute-git-dir 2>/dev/null) || refus "pas dans un dépôt git"
+  [ "$(realpath -e -- "$dotgit")" = "$racine/.git" ] || refus "dossier git inattendu (core.worktree, worktree, sous-module) : $dotgit"
   maison=$(realpath -m -- "${HOME:-/}")
   case "$maison/" in "${racine%/}"/*) refus "dépôt trop large (contient $maison) : $racine" ;; esac
-  chemin=$(realpath -e -- "$1" 2>/dev/null) || refus "fichier introuvable : $1"
-  case "$chemin" in "$racine"/*) ;; *) refus "fichier hors du dépôt : $1" ;; esac
-  case "$chemin/" in "$racine"/.git/*) refus "fichier interne à git : $1" ;; esac
-  git -C "$racine" check-ignore -q -- "$chemin" && refus "fichier ignoré par git : $1"
-  exec 3<"$chemin" || refus "fichier illisible : $1"
+  { exec 3<"$1"; } 2>/dev/null || refus "fichier illisible : $1"
+  chemin=$(readlink -e /proc/self/fd/3) || refus "fichier introuvable : $1"
   [ -f /dev/fd/3 ] || refus "pas un fichier ordinaire : $1"
+  case "$chemin" in *.md) ;; *) refus "pas un fichier .md : $1" ;; esac
+  case "$chemin" in "$racine"/*) ;; *) refus "fichier hors du dépôt : $1" ;; esac
+  case "$chemin" in */.*) refus "fichier dans un dossier caché : $1" ;; esac
   [ "$(stat -L -c %h /dev/fd/3)" = 1 ] || refus "fichier avec plusieurs noms (lien physique) : $1"
-  [ "$(stat -L -c %d:%i /dev/fd/3)" = "$(stat -c %d:%i -- "$chemin")" ] || refus "fichier modifié pendant la vérification : $1"
+  rc=0; git -C "$racine" check-ignore -q -- "$chemin" 2>/dev/null || rc=$?
+  [ "$rc" = 1 ] || refus "fichier ignoré par git, ou erreur git : $1"
 }
 
 # Le dépôt est celui du dossier courant, jamais un autre désigné par l'environnement.
