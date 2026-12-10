@@ -53,6 +53,40 @@ for r in "Bash(git push * --force*)" "Bash(gh api * -X DELETE*)" "Bash(gh api -X
   has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
 done
 
+# 1 bis. Ordre des arguments de `gh api` en PATCH sur une PR (issue #9) : les
+# formes que les sessions tapent sont autorisees, et la fusion reste refusee.
+# Correspondance a la maniere de Claude Code : « X:* » = commence par X,
+# sinon « * » = n'importe quelle suite de caracteres.
+corresp() { python3 - "$S" "$1" "$2" <<'PY'
+import json, re, sys
+d = json.load(open(sys.argv[1])); cle, cmd = sys.argv[2], sys.argv[3]
+def ok(r):
+    m = r[5:-1]
+    if m.endswith(":*"):
+        return cmd.startswith(m[:-2])
+    return re.fullmatch(".*".join(map(re.escape, m.split("*"))), cmd) is not None
+sys.exit(0 if any(ok(r) for r in d["permissions"][cle] if r.startswith("Bash(")) else 1)
+PY
+}
+for r in "Bash(gh api repos/*/pulls/* -X PATCH *)" "Bash(gh api --method PATCH repos/*/pulls/*)" \
+         "Bash(gh api repos/*/pulls/* --method PATCH *)"; do
+  [ "$(q "d['permissions']['allow'].count('$r')")" = 1 ] && ok "autorise une fois : $r" || ko "absent ou en double : $r"
+done
+for c in "gh api -X PATCH repos/o/r/pulls/1 -F body=@pr.md" \
+         "gh api repos/o/r/pulls/1 -X PATCH -F body=@pr.md" \
+         "gh api --method PATCH repos/o/r/pulls/1 -F body=@pr.md" \
+         "gh api repos/o/r/pulls/1 --method PATCH -F body=@pr.md" \
+         "gh pr create --draft -R o/r --base main --head fix/9-x --title t --body-file pr.md" \
+         "gh pr edit 1 --body-file pr.md" "gh pr ready 1"; do
+  corresp allow "$c" && ! corresp deny "$c" && ok "autorise : $c" || ko "non autorise : $c"
+done
+for c in "gh api repos/o/r/pulls/1/merge -X PUT" "gh api repos/o/r/pulls/1/merge --method PUT" \
+         "gh api -X PATCH repos/o/r/pulls/1/merge" "gh api --method PATCH repos/o/r/pulls/1/merge" \
+         "gh api repos/o/r/pulls/1/merge -X PATCH -X PUT" "gh api repos/o/r/pulls/1 -X PATCH -X DELETE" \
+         "gh api repos/o/r/pulls/1 --method PATCH --method DELETE"; do
+  ! corresp allow "$c" || corresp deny "$c" && ok "pas autorise sans refus : $c" || ko "autorise sans refus : $c"
+done
+
 # 2. Config existante preservee : cles inconnues, regles et attribution gardees.
 cat > "$S" <<'EOF'
 {

@@ -11,6 +11,14 @@
   - ailleurs : ne pas réécrire la description pour le pied ; le dire dans la Passation et proposer d'ajouter le workflow au dépôt (issue à part).
   - Une ligne « Generated with Claude Code », un `Co-Authored-By: Claude` ou un lien `claude.ai/code/session_…` écrits par la session elle-même restent à retirer du texte avant de l'envoyer.
 
+## Ouvrir et décrire sa PR
+Le mode auto refuse toute commande qui ne correspond pas exactement à une règle autorisée (FFD-Connect #1084).
+- Écrire la description dans un fichier avec l'outil Write, jamais avec un heredoc dans la même commande.
+- Chaque commande `gh` seule dans son appel : pas de `;`, `&&`, `|` ni de redirection.
+- Ouvrir : `gh pr create --draft -R <owner>/<repo> --base <branche-cible> --head <branche> --title "<titre>" --body-file <fichier>`.
+- Décrire : `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<fichier>` (`-X PATCH` juste après `gh api`) ou `gh pr edit <n> --body-file <fichier>`.
+- Passer en prête : `gh pr ready <n>`.
+
 ## Une session, une tâche
 - Une session traite **une seule tâche** (une issue, un bug, une PR). Une autre tâche repérée en chemin est notée pour la passation, pas enchaînée.
 - La session se termine toujours par un bloc **Passation** :

@@ -15,6 +15,8 @@
 # « Claude <noreply@anthropic.com> » dans le dépôt cloné, et la règle
 # « Identité des commits » demande de la corriger avant le premier commit
 # (ecole-saas #428, 23/11/2026).
+# Mise à jour d'une PR en PATCH : les trois ordres d'arguments que les sessions
+# tapent sont couverts, sinon le mode auto refuse (FFD-Connect #1084, issue #9).
 # Refusés quoi qu'il arrive : fusionner une PR (gh pr merge, API REST, fusion
 # automatique), forcer un push, pousser sur une branche longue, supprimer un
 # dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur une
@@ -45,6 +47,9 @@ HARNESS_SETTINGS='{
       "Bash(gh pr checks:*)",
       "Bash(gh pr ready:*)",
       "Bash(gh api -X PATCH repos/*/pulls/*)",
+      "Bash(gh api repos/*/pulls/* -X PATCH *)",
+      "Bash(gh api --method PATCH repos/*/pulls/*)",
+      "Bash(gh api repos/*/pulls/* --method PATCH *)",
       "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
       "Bash(gh issue close:*)",
