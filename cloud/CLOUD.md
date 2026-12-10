@@ -17,6 +17,7 @@
 - Ouvrir en brouillon : `/usr/local/bin/gh-pr open <owner/repo> <branche> <branche-cible> "<titre>" <fichier>`.
 - Décrire : `/usr/local/bin/gh-pr body <owner/repo> <n> <fichier>`.
 - Passer en prête : `/usr/local/bin/gh-pr ready <owner/repo> <n>`.
+- Commenter une issue ou une PR : `/usr/local/bin/gh-pr comment <owner/repo> <n> <fichier>`.
 
 ## Une session, une tâche
 - Une session traite **une seule tâche** (une issue, un bug, une PR). Une autre tâche repérée en chemin est notée pour la passation, pas enchaînée.

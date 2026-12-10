@@ -19,7 +19,8 @@
 # (GraphQL indisponible, issue #9) et une règle `gh api` à joker peut viser
 # n'importe quel endpoint (revue de #10). Seul le script /usr/local/bin/gh-pr
 # (cloud/gh-pr, installé en root en section 2) est autorisé, une règle par
-# sous-commande : open, body, ready. Il construit l'appel REST lui-même.
+# sous-commande : open, body, ready, comment (issue #11). Il construit l'appel
+# REST lui-même.
 # Refusés aussi, quel que soit l'ordre des arguments : écrire une revue
 # (approbation), toucher aux refs git, à la protection de branche, transférer
 # le dépôt, écrire un fichier par l'API (contents), lancer un workflow.
@@ -55,10 +56,10 @@ HARNESS_SETTINGS='{
       "Bash(/usr/local/bin/gh-pr open:*)",
       "Bash(/usr/local/bin/gh-pr body:*)",
       "Bash(/usr/local/bin/gh-pr ready:*)",
+      "Bash(/usr/local/bin/gh-pr comment:*)",
       "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
-      "Bash(gh issue close:*)",
-      "Bash(gh api repos/*/issues/*/comments*)"
+      "Bash(gh issue close:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",

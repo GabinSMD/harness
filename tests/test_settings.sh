@@ -24,7 +24,7 @@ has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 
 HOME=$T ecrire_settings
 python3 -m json.tool "$S" >/dev/null && ok "JSON produit valide" || ko "JSON produit invalide"
 for r in "Bash(gh pr ready:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
-         "Bash(gh issue create:*)" "Bash(gh api repos/*/issues/*/comments*)" "Bash(git push:*)"; do
+         "Bash(gh issue create:*)" "Bash(/usr/local/bin/gh-pr comment:*)" "Bash(git push:*)"; do
   has allow "$r" && ok "autorise : $r" || ko "autorisation manquante : $r"
 done
 for r in "Bash(git push --force:*)" "Bash(git push -f:*)" "Bash(git push origin main:*)" \
@@ -71,13 +71,14 @@ PY
 # Revue de #10 : les regles `gh api` a joker sur les PR sont retirees, seul le
 # script gh-pr (endpoint fixe) est autorise, une regle par sous-commande.
 for r in "Bash(/usr/local/bin/gh-pr open:*)" "Bash(/usr/local/bin/gh-pr body:*)" \
-         "Bash(/usr/local/bin/gh-pr ready:*)"; do
+         "Bash(/usr/local/bin/gh-pr ready:*)" "Bash(/usr/local/bin/gh-pr comment:*)"; do
   [ "$(q "d['permissions']['allow'].count('$r')")" = 1 ] && ok "autorise une fois : $r" || ko "absent ou en double : $r"
 done
 jok=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for r in d["permissions"]["allow"] if r.startswith("Bash(gh api") and "pulls" in r))' "$S")
 [ -z "$jok" ] && ok "aucune regle gh api a joker sur les PR" || ko "regles gh api sur les PR restantes : $jok"
 for c in "/usr/local/bin/gh-pr open o/r fix/9-x main titre pr.md" \
          "/usr/local/bin/gh-pr body o/r 1 pr.md" "/usr/local/bin/gh-pr ready o/r 1" \
+         "/usr/local/bin/gh-pr comment o/r 1 c.md" \
          "gh pr create --draft -R o/r --base main --head fix/9-x --title t --body-file pr.md" \
          "gh pr edit 1 --body-file pr.md" "gh pr ready 1"; do
   corresp allow "$c" && ! corresp deny "$c" && ok "autorise : $c" || ko "non autorise : $c"
@@ -142,6 +143,18 @@ for c in "gh api -X POST repos/o/r/contents/README.md -X PUT -f message=m -f con
          "gh api -X POST repos/o/r/transfer -f new_owner=x" \
          "gh api repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main"; do
   corresp deny "$c" && ok "refuse : $c" || ko "non refuse : $c"
+done
+# Issue #11 : la regle `gh api repos/*/issues/*/comments*` est retiree, elle
+# laissait viser n'importe quel endpoint avec « /issues/1/comments » en valeur.
+r="Bash(gh api repos/*/issues/*/comments*)"
+[ "$(q "d['permissions']['allow'].count('$r')")" = 0 ] && ok "retiree : $r" || ko "encore presente : $r"
+jok=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for r in d["permissions"]["allow"] if r.startswith("Bash(gh api")))' "$S")
+[ -z "$jok" ] && ok "aucune regle gh api dans allow" || ko "regles gh api restantes : $jok"
+for c in "gh api repos/o/r -X PATCH -f default_branch=x -f a=b/issues/1/comments" \
+         "gh api repos/o/r/hooks -f config[url]=https://exemple -f a=b/issues/1/comments" \
+         "gh api -X PUT repos/o/r/collaborators/x -f a=b/issues/1/comments" \
+         "gh api repos/o/r/issues/1/comments -f body=x"; do
+  corresp allow "$c" && ko "encore autorise : $c" || ok "non autorise : $c"
 done
 # Lire un fichier par l'API reste possible.
 corresp deny "gh api repos/o/r/contents/README.md" && ko "lecture de contents refusee" || ok "lecture de contents non refusee"
@@ -212,6 +225,8 @@ lance body o/r 10 pr.md && [ "$(appel)" = "api --method PATCH repos/o/r/pulls/10
   && ok "gh-pr body : appel attendu" || ko "gh-pr body : $(appel)"
 lance ready o/r 10 && [ "$(appel)" = "api --method POST repos/o/r/pulls/10/ccr/ready_for_review" ] \
   && ok "gh-pr ready : appel attendu" || ko "gh-pr ready : $(appel)"
+lance comment o/r 11 pr.md && [ "$(appel)" = "api --method POST repos/o/r/issues/11/comments -F body=@$D/pr.md --jq .html_url" ] \
+  && ok "gh-pr comment : appel attendu" || ko "gh-pr comment : $(appel)"
 lance body o.o/r-r_1 10 ./dossier/../pr.md && [ "$(appel)" = "api --method PATCH repos/o.o/r-r_1/pulls/10 -F body=@$D/pr.md --jq .html_url" ] \
   && ok "gh-pr body : chemin relatif normalise" || ko "gh-pr body : $(appel)"
 while IFS='|' read -r nom args; do
@@ -240,6 +255,12 @@ argument en trop (open)|open o/r fix/x main t pr.md x
 argument en trop (body)|body o/r 1 pr.md -X
 argument en trop (ready)|ready o/r 1 x
 argument manquant|body o/r 1
+comment : owner/repo invalide|comment o/r/hooks 1 pr.md
+comment : numero non numerique|comment o/r 1/../../hooks pr.md
+comment : fichier hors du depot|comment o/r 1 $G/dehors/secret
+comment : lien symbolique vers l'exterieur|comment o/r 1 lien.md
+comment : argument en trop|comment o/r 1 pr.md -X
+comment : argument manquant|comment o/r 1
 sous-commande inconnue|merge o/r 1
 sans argument|
 EOF
