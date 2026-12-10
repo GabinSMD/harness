@@ -134,6 +134,8 @@ HARNESS_SETTINGS='{
       "Bash(gh api -XDELETE:*)",
       "Bash(gh api --method DELETE:*)",
       "Bash(gh api --method=DELETE:*)",
+      "Bash(gh api *-X=DELETE*)",
+      "Bash(gh api *-X=delete*)",
       "Bash(gh api * -X DELETE*)",
       "Bash(gh api * -XDELETE*)",
       "Bash(gh api * --method DELETE*)",
