@@ -25,5 +25,8 @@
   - **Exception `homelab-config` et `homelab-doc`** (décision de Gabin du 2026-12-02) : leurs PR se fusionnent sur Forgejo, jamais sur GitHub, car le miroir Forgejo → GitHub écrase `main` et supprime les branches que Forgejo n'a pas. Pour ces deux dépôts, pas d'issue `session-suivante` : proposer dans la Passation une session locale sur penny avec le prompt suivant, et ne pas présenter une PR GitHub comme livrée tant que la branche n'est pas sur Forgejo.
 - Ne pas archiver sa propre session : le pilote archive une session cloud dès que sa PR est fusionnée.
 
+## Second cerveau
+- Pour le consulter (voir « Contexte : le second cerveau ») : attacher `GabinSMD/second-cerveau` en lecture avec l'outil `add_repo`, le cloner, puis suivre son `CLAUDE.md`. Consulter ne change pas la tâche de la session : aucune PR dans ce dépôt sans demande de Gabin.
+
 ## Sessions locales
 - Tout se fait ici, dans le cloud. Si une étape a besoin du Mac (simulateur iOS / Xcode / appareil USB, Docker local et ses volumes de données, modifs non poussées, secrets du trousseau, réseau local / homelab), s'arrêter et demander d'ouvrir une session locale (Remote Control « Macbook »), en disant précisément ce qu'il faut y faire.
