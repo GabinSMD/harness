@@ -16,9 +16,9 @@ Le mode auto refuse toute commande qui ne correspond pas exactement à une règl
 - Écrire la description dans un fichier avec l'outil Write, jamais avec un heredoc dans la même commande.
 - Chaque commande `gh` seule dans son appel : pas de `;`, `&&`, `|` ni de redirection.
 - `gh pr create`, `gh pr edit` et `gh pr ready` échouent dans le cloud (HTTP 403, GraphQL indisponible, constaté le 10/12/2026) : passer par l'API REST, l'option `-X` juste après `gh api`.
-- Ouvrir : `gh api -X POST repos/<owner>/<repo>/pulls -f title="<titre>" -f head=<branche> -f base=<branche-cible> -F draft=true -F body=@<fichier>` (a marché pour harness #10 ; aucune règle ne l'autorise, le mode auto peut la refuser).
+- Ouvrir : `gh api -X POST repos/<owner>/<repo>/pulls -f title="<titre>" -f head=<branche> -f base=<branche-cible> -F draft=true -F body=@<fichier>` (a marché pour harness #10 ; garder `-X POST` juste après `gh api` et `-f title=` en premier, c'est la forme autorisée).
 - Décrire : `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<fichier>`.
-- Passer en prête : `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review` (indiquée par le proxy, pas encore testée).
+- Passer en prête : `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review` (indiquée par le proxy, pas encore testée, aucune règle ne l'autorise : le mode auto peut la refuser).
 
 ## Une session, une tâche
 - Une session traite **une seule tâche** (une issue, un bug, une PR). Une autre tâche repérée en chemin est notée pour la passation, pas enchaînée.

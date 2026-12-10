@@ -17,6 +17,10 @@
 # (ecole-saas #428, 23/11/2026).
 # Mise à jour d'une PR en PATCH : les trois ordres d'arguments que les sessions
 # tapent sont couverts, sinon le mode auto refuse (FFD-Connect #1084, issue #9).
+# Ouverture d'une PR par l'API REST (`gh pr create` échoue dans le cloud :
+# GraphQL indisponible), accord de Gabin du 10/12/2026. Un joker ne peut pas
+# empêcher « /pulls -f title= » d'être glissé dans une valeur : publier une
+# revue (approbation) en POST est donc refusé, comme la fusion et DELETE.
 # Refusés quoi qu'il arrive : fusionner une PR (gh pr merge, API REST, fusion
 # automatique), forcer un push, pousser sur une branche longue, supprimer un
 # dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur une
@@ -50,6 +54,7 @@ HARNESS_SETTINGS='{
       "Bash(gh api repos/*/pulls/* -X PATCH *)",
       "Bash(gh api --method PATCH repos/*/pulls/*)",
       "Bash(gh api repos/*/pulls/* --method PATCH *)",
+      "Bash(gh api -X POST repos/*/pulls -f title=*)",
       "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
       "Bash(gh issue close:*)",
@@ -100,6 +105,7 @@ HARNESS_SETTINGS='{
       "Bash(gh api *repos/*/merges*)",
       "Bash(gh api *mergePullRequest*)",
       "Bash(gh api *enablePullRequestAutoMerge*)",
+      "Bash(gh api -X POST *pulls/*/reviews*)",
       "Bash(gh repo delete:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api -XDELETE:*)",

@@ -87,6 +87,29 @@ for c in "gh api repos/o/r/pulls/1/merge -X PUT" "gh api repos/o/r/pulls/1/merge
   ! corresp allow "$c" || corresp deny "$c" && ok "pas autorise sans refus : $c" || ko "autorise sans refus : $c"
 done
 
+# 1 ter. Ouverture d'une PR par l'API REST (gh pr create echoue dans le cloud,
+# GraphQL indisponible). Un joker ne peut pas empecher « /pulls -f title= »
+# d'etre glisse dans une valeur : fusion, approbation et suppression doivent
+# donc correspondre a un refus, meme ainsi deguisees.
+r="Bash(gh api -X POST repos/*/pulls -f title=*)"
+[ "$(q "d['permissions']['allow'].count('$r')")" = 1 ] && ok "autorise une fois : $r" || ko "absent ou en double : $r"
+c="gh api -X POST repos/o/r/pulls -f title=t -f head=fix/9-x -f base=main -F draft=true -F body=@pr.md"
+corresp allow "$c" && ! corresp deny "$c" && ok "autorise : $c" || ko "non autorise : $c"
+for c in "gh api -X POST repos/o/r/pulls/1/merge -f merge_method=squash -f x=a/pulls -f title=b" \
+         "gh api -X POST repos/o/r/pulls/1/reviews -f event=APPROVE -f body=a/pulls -f title=b" \
+         "gh api -X POST repos/o/r/pulls/1/reviews/2/events -f event=APPROVE -f body=a/pulls -f title=b" \
+         "gh api -X POST repos/o/r/pulls/1/ccr/auto_merge -f x=a/pulls -f title=b" \
+         "gh api -X POST repos/o/r/merges -f base=main -f head=x -f m=a/pulls -f title=b" \
+         "gh api -X POST repos/o/r/pulls -f title=t -X DELETE" \
+         "gh api -X POST repos/o/r/pulls -f title=t --method DELETE" \
+         "gh api -X POST repos/o/r/pulls -f title=t -XDELETE" \
+         "gh api -X POST repos/o/r/pulls/1/merge -f title=b"; do
+  ! corresp allow "$c" || corresp deny "$c" && ok "pas autorise sans refus : $c" || ko "autorise sans refus : $c"
+done
+# Pas de regle pour passer en prete (forme non testee), et lire les revues reste possible.
+corresp allow "gh api -X POST repos/o/r/pulls/1/ccr/ready_for_review" && ko "ready_for_review autorise" || ok "ready_for_review non autorise"
+corresp deny "gh api repos/o/r/pulls/1/reviews" && ko "lecture des revues refusee" || ok "lecture des revues non refusee"
+
 # 2. Config existante preservee : cles inconnues, regles et attribution gardees.
 cat > "$S" <<'EOF'
 {
