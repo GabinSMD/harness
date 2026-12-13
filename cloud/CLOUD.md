@@ -11,6 +11,14 @@
   - ailleurs : ne pas réécrire la description pour le pied ; le dire dans la Passation et proposer d'ajouter le workflow au dépôt (issue à part).
   - Une ligne « Generated with Claude Code », un `Co-Authored-By: Claude` ou un lien `claude.ai/code/session_…` écrits par la session elle-même restent à retirer du texte avant de l'envoyer.
 
+## Ouvrir et décrire sa PR
+`gh pr …` échoue dans le cloud (GraphQL indisponible) et le mode auto refuse ce qui ne correspond à aucune règle autorisée. Seul le script `/usr/local/bin/gh-pr` est autorisé :
+- Écrire la description dans un fichier `.md` du dépôt, hors dossier caché et non ignoré par git (ex. `pr-body.md` à la racine), avec l'outil Write (pas de heredoc ; le supprimer ensuite), puis une commande seule dans son appel (pas de `;`, `&&`, `|` ni de redirection).
+- Ouvrir en brouillon : `/usr/local/bin/gh-pr open <owner/repo> <branche> <branche-cible> "<titre>" <fichier>`.
+- Décrire : `/usr/local/bin/gh-pr body <owner/repo> <n> <fichier>`.
+- Passer en prête : `/usr/local/bin/gh-pr ready <owner/repo> <n>`.
+- Commenter une issue ou une PR : `/usr/local/bin/gh-pr comment <owner/repo> <n> <fichier>`.
+
 ## Une session, une tâche
 - Une session traite **une seule tâche** (une issue, un bug, une PR). Une autre tâche repérée en chemin est notée pour la passation, pas enchaînée.
 - La session se termine toujours par un bloc **Passation** :
