@@ -45,8 +45,13 @@ fichier() {
   [ "$(realpath -e -- "$dotgit")" = "$racine/.git" ] || refus "dossier git inattendu (core.worktree, worktree, sous-module) : $dotgit"
   maison=$(realpath -m -- "${HOME:-/}")
   case "$maison/" in "${racine%/}"/*) refus "dépôt trop large (contient $maison) : $racine" ;; esac
+  # Un tube nommé bloquerait l'ouverture : refusé avant (revérifié après).
+  [ -f "$1" ] || refus "pas un fichier ordinaire : $1"
   { exec 3<"$1"; } 2>/dev/null || refus "fichier illisible : $1"
-  chemin=$(readlink -e /proc/self/fd/3) || refus "fichier introuvable : $1"
+  # Chemin exact, retours à la ligne finaux compris (le « x » les protège).
+  chemin=$(readlink -e /proc/self/fd/3 && echo x) || refus "fichier introuvable : $1"
+  chemin=${chemin%x}; chemin=${chemin%$'\n'}
+  [[ "$chemin" =~ [[:cntrl:]] ]] && refus "nom de fichier avec caractère de contrôle : $1"
   [ -f /dev/fd/3 ] || refus "pas un fichier ordinaire : $1"
   case "$chemin" in *.md) ;; *) refus "pas un fichier .md : $1" ;; esac
   case "$chemin" in "$racine"/*) ;; *) refus "fichier hors du dépôt : $1" ;; esac

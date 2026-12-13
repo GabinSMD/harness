@@ -315,4 +315,24 @@ mkdir -p "$G/wt/repo" "$G/wt/secret"; echo "TOPSECRET" > "$G/wt/secret/s.md"
 git -C "$G/wt/repo" init -q; git -C "$G/wt/repo" config core.worktree "$G/wt/secret"
 lance -C "$G/wt/repo" body o/r 1 "$G/wt/secret/s.md" || [ -f "$G/log" ] \
   && ko "gh-pr accepte : core.worktree vers un dossier exterieur" || ok "gh-pr refuse : core.worktree vers un dossier exterieur"
+# Tube nomme en .md : refuse sans bloquer (avant, l'ouverture attendait un ecrivain).
+mkfifo "$G/depot/tube.md"
+rm -f "$G/log"; (cd "$G/depot" && HOME="$G/home" PATH="$G/bin:$PATH" GH_LOG="$G/log" timeout 5 "$GHPR" body o/r 1 tube.md) </dev/null >/dev/null 2>&1
+rc=$?; [ "$rc" != 0 ] && [ "$rc" != 124 ] && [ ! -f "$G/log" ] \
+  && ok "gh-pr refuse sans bloquer : tube nomme" || ko "gh-pr tube nomme : rc=$rc"
+# Nom de fichier finissant par un retour a la ligne : le chemin exact est verifie, et refuse.
+echo "x" > "$G/depot/nl.md"$'\n'
+lance body o/r 1 "nl.md"$'\n' || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : nom avec retour a la ligne" || ok "gh-pr refuse : nom avec retour a la ligne"
+# Erreur de git check-ignore (core.excludesFile vers un dossier) : comptee comme un refus.
+mkdir -p "$G/ce/repo" "$G/ce/dossier"; git -C "$G/ce/repo" init -q
+git -C "$G/ce/repo" config core.excludesFile "$G/ce/dossier"; echo "x" > "$G/ce/repo/a.md"
+lance -C "$G/ce/repo" body o/r 1 a.md || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : erreur de git check-ignore" || ok "gh-pr refuse : erreur de git check-ignore"
+# Depot sous un dossier cache plus haut dans le chemin : refuse.
+mkdir -p "$G/.cache/rp"; git -C "$G/.cache/rp" init -q; echo "x" > "$G/.cache/rp/a.md"
+lance -C "$G/.cache/rp" body o/r 1 a.md || [ -f "$G/log" ] \
+  && ko "gh-pr accepte : dossier cache plus haut dans le chemin" || ok "gh-pr refuse : dossier cache plus haut dans le chemin"
+# setup.sh telecharge gh-pr dans un fichier temporaire unique (mktemp), pas a un nom fixe.
+grep -q '/tmp/gh-pr' cloud/setup.sh && ko "setup.sh : nom temporaire fixe" || ok "setup.sh : fichier temporaire mktemp"
 exit $fail

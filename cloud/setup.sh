@@ -211,13 +211,14 @@ done
 #    juge), pas les droits du fichier.
 ecrire_settings || echo "harness/setup.sh : autorisations non ecrites" >&2
 BASE=https://raw.githubusercontent.com/GabinSMD/harness/main
-if curl -fsSL --retry 3 "$BASE/cloud/gh-pr" -o /tmp/gh-pr.tmp; then
-  install -m 755 -o root -g root /tmp/gh-pr.tmp /usr/local/bin/gh-pr \
+GHPR_TMP=$(mktemp)
+if curl -fsSL --retry 3 "$BASE/cloud/gh-pr" -o "$GHPR_TMP"; then
+  install -m 755 -o root -g root "$GHPR_TMP" /usr/local/bin/gh-pr \
     || echo "harness/setup.sh : gh-pr non installe" >&2
 else
   echo "harness/setup.sh : gh-pr injoignable, non installe" >&2
 fi
-rm -f /tmp/gh-pr.tmp
+rm -f "$GHPR_TMP"
 
 # 3. Instructions personnelles chargées dans toutes les sessions cloud
 # Regles : AGENTS.md (communes a toutes les sessions) + cloud/CLOUD.md (propres
