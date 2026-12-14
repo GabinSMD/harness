@@ -20,15 +20,18 @@
 # n'importe quel endpoint (revue de #10). Seul le script /usr/local/bin/gh-pr
 # (cloud/gh-pr, installé en root en section 2) est autorisé, une règle par
 # sous-commande : open, body, ready, comment (issue #11). Il construit l'appel
-# REST lui-même.
+# REST lui-même. Les règles `gh pr create/edit/comment/ready` directes sont
+# retirées (issue #18) ; restent `gh pr view` et `gh pr checks`, en lecture, que
+# gh-pr ne couvre pas.
 # Refusés aussi, quel que soit l'ordre des arguments : écrire une revue
 # (approbation), toucher aux refs git, à la protection de branche, transférer
 # le dépôt, écrire un fichier par l'API (contents), lancer un workflow.
 # Refusés quoi qu'il arrive : fusionner une PR (gh pr merge, API REST, fusion
 # automatique), forcer un push, pousser sur une branche longue, supprimer un
 # dépôt, toute requête `gh api` en DELETE. Un refus l'emporte sur une
-# autorisation. La fusion reste à Gabin : un dépôt privé sur offre gratuite ne
-# peut pas avoir de protection de branche, rien d'autre n'y retiendrait une
+# autorisation. Une session cloud ne fusionne jamais : c'est le pilote qui
+# fusionne, selon ses consignes (issue #18). Un dépôt privé sur offre gratuite
+# ne peut pas avoir de protection de branche, rien d'autre n'y retiendrait une
 # session (issue #6). Là où elle existe, la protection de branche reste la vraie
 # barrière : ces règles ne sont qu'un garde-fou de plus.
 # Le fichier existant est fusionné, jamais écrasé : ses clés et ses règles sont
@@ -47,12 +50,8 @@ HARNESS_SETTINGS='{
       "Bash(git commit:*)",
       "Bash(git switch:*)",
       "Bash(git push:*)",
-      "Bash(gh pr create:*)",
-      "Bash(gh pr edit:*)",
-      "Bash(gh pr comment:*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)",
-      "Bash(gh pr ready:*)",
       "Bash(/usr/local/bin/gh-pr open:*)",
       "Bash(/usr/local/bin/gh-pr body:*)",
       "Bash(/usr/local/bin/gh-pr ready:*)",

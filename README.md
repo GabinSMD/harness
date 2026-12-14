@@ -41,12 +41,12 @@ L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, contin
 
 | | Commandes |
 |---|---|
-| **Autorisé** | `git add`, `git commit`, `git push` d'une branche, `git switch`, `git status/diff/log`, `git config user.name/email` ; `gh pr create/edit/comment/view/checks`, **`gh pr ready`** ; **`gh issue create/comment/close`** ; `gh api repos/*/issues/*/comments` ; `gh api -X PATCH repos/*/pulls/*` |
+| **Autorisé** | `git add`, `git commit`, `git push` d'une branche, `git switch`, `git status/diff/log`, `git config user.name/email` ; ouvrir, décrire, passer en prête une PR et commenter une issue ou une PR **seulement par le script `/usr/local/bin/gh-pr`** (`open`, `body`, `ready`, `comment`) ; lire une PR (`gh pr view/checks`) ; **`gh issue create/comment/close`** |
 | **Refusé** (l'emporte toujours) | **fusionner** (`gh pr merge`, y compris `gh -R … pr merge` ; `gh api …/pulls/*/merge` sous toutes ses formes, `…/merges`, mutations GraphQL `mergePullRequest` et `enablePullRequestAutoMerge`, fusion automatique) ; `git push --force`, `-f`, `--force-with-lease` ou `+branche` ; `git push` vers `main`, `master`, `develop`, `staging` (y compris `HEAD:main`, `x:main`, `refs/heads/main`, `--set-upstream`) ; supprimer une branche par `git push --delete`/`-d` ; `gh repo delete` ; toute requête `gh api` en `DELETE` |
 
 À savoir :
 
-- **La fusion d'une PR reste à Gabin.** GitHub ne permet ni protection de branche ni ruleset sur un dépôt privé avec une offre gratuite (compte ou organisation) : sur ces dépôts, rien d'autre ne retiendrait une session. Là où elle est possible, garder la protection de branche active (revue obligatoire, CI verte) : les refus ci-dessus ne sont qu'un garde-fou de plus, contournable par une commande écrite autrement.
+- **Une session cloud ne fusionne jamais** (refus ci-dessus, inchangés). C'est le pilote qui fusionne, y compris en administrateur, selon ses [consignes](https://github.com/GabinSMD/homelab-config/blob/main/pilote-cloud/consignes.md) (section « 0 admin », décision de Gabin du 2026-12-10). GitHub ne permet ni protection de branche ni ruleset sur un dépôt privé avec une offre gratuite (compte ou organisation) : sur ces dépôts, rien d'autre ne retiendrait une session. Là où elle est possible, garder la protection de branche active (revue obligatoire, CI verte) : les refus ci-dessus ne sont qu'un garde-fou de plus, contournable par une commande écrite autrement.
 - **La barrière de revue du pilote ne couvre que les sessions qu'il ouvre.** Une session lancée à la main, par une tâche planifiée ou par une autre session n'attend pas de session Review : seule la protection de branche la retient.
 - `attribution` est toujours remis à vide (pas de « Co-Authored-By: Claude »), même s'il existait. Un refus déjà présent dans le fichier est gardé : s'il vise une commande autorisée ici, il l'emporte.
 - Les règles sont génériques : aucun nom de dépôt, de machine ni de secret.

@@ -23,7 +23,7 @@ has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 
 # 1. Sans fichier existant : JSON valide, autorisations et refus attendus.
 HOME=$T ecrire_settings
 python3 -m json.tool "$S" >/dev/null && ok "JSON produit valide" || ko "JSON produit invalide"
-for r in "Bash(gh pr ready:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
+for r in "Bash(/usr/local/bin/gh-pr ready:*)" "Bash(gh issue close:*)" "Bash(gh issue comment:*)" \
          "Bash(gh issue create:*)" "Bash(/usr/local/bin/gh-pr comment:*)" "Bash(git push:*)"; do
   has allow "$r" && ok "autorise : $r" || ko "autorisation manquante : $r"
 done
@@ -32,8 +32,9 @@ for r in "Bash(git push --force:*)" "Bash(git push -f:*)" "Bash(git push origin 
          "Bash(gh repo delete:*)" "Bash(gh api -X DELETE:*)" "Bash(gh api --method DELETE:*)"; do
   has deny "$r" && ok "refuse : $r" || ko "refus manquant : $r"
 done
-# La fusion reste a Gabin : un depot prive sur offre gratuite ne peut pas etre
-# protege, rien d'autre ne retiendrait une session (issue #6).
+# Une session cloud ne fusionne jamais (le pilote fusionne, issue #18) : un depot
+# prive sur offre gratuite ne peut pas etre protege, rien d'autre ne retiendrait
+# une session (issue #6).
 has deny "Bash(gh pr merge:*)" && ok "gh pr merge refuse" || ko "gh pr merge non refuse"
 has allow "Bash(gh pr merge:*)" && ko "gh pr merge encore autorise" || ok "gh pr merge absent des autorisations"
 for r in "Bash(gh api repos/*/pulls/*/merge*)" "Bash(gh api * repos/*/pulls/*/merge*)" \
@@ -78,10 +79,23 @@ jok=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".joi
 [ -z "$jok" ] && ok "aucune regle gh api a joker sur les PR" || ko "regles gh api sur les PR restantes : $jok"
 for c in "/usr/local/bin/gh-pr open o/r fix/9-x main titre pr.md" \
          "/usr/local/bin/gh-pr body o/r 1 pr.md" "/usr/local/bin/gh-pr ready o/r 1" \
-         "/usr/local/bin/gh-pr comment o/r 1 c.md" \
-         "gh pr create --draft -R o/r --base main --head fix/9-x --title t --body-file pr.md" \
-         "gh pr edit 1 --body-file pr.md" "gh pr ready 1"; do
+         "/usr/local/bin/gh-pr comment o/r 1 c.md"; do
   corresp allow "$c" && ! corresp deny "$c" && ok "autorise : $c" || ko "non autorise : $c"
+done
+# Issue #18 : seul gh-pr ecrit sur une PR ; les `gh pr` directs qu'il couvre
+# (ouvrir, decrire, passer en prete, commenter) ne sont plus autorises. La
+# lecture (`gh pr view`, `gh pr checks`), que gh-pr ne couvre pas, reste.
+for r in "Bash(gh pr create:*)" "Bash(gh pr edit:*)" "Bash(gh pr comment:*)" "Bash(gh pr ready:*)"; do
+  has allow "$r" && ko "encore autorise : $r" || ok "retiree : $r"
+done
+gpr=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(r for r in d["permissions"]["allow"] if r.startswith("Bash(gh pr") and r not in ("Bash(gh pr view:*)","Bash(gh pr checks:*)")))' "$S")
+[ -z "$gpr" ] && ok "aucune regle gh pr d'ecriture dans allow" || ko "regles gh pr d'ecriture restantes : $gpr"
+for c in "gh pr create --draft -R o/r --base main --head fix/9-x --title t --body-file pr.md" \
+         "gh pr edit 1 --body-file pr.md" "gh pr ready 1" "gh pr comment 1 --body x"; do
+  corresp allow "$c" && ko "encore autorise : $c" || ok "non autorise : $c"
+done
+for c in "gh pr view 1 --json state" "gh pr checks 1"; do
+  corresp allow "$c" && ok "lecture autorisee : $c" || ko "lecture non autorisee : $c"
 done
 for c in "gh api repos/o/r/pulls/1/merge -X PUT" "gh api repos/o/r/pulls/1/merge --method PUT" \
          "gh api -X PATCH repos/o/r/pulls/1/merge" "gh api --method PATCH repos/o/r/pulls/1/merge" \
@@ -180,7 +194,7 @@ python3 -m json.tool "$S" >/dev/null && ok "fusion : JSON valide" || ko "fusion 
 [ "$(q 'd["model"]')" = opus ] && [ "$(q 'd["env"]["FOO"]')" = bar ] && ok "fusion : cles existantes gardees" || ko "fusion : cles existantes perdues"
 [ "$(q 'd["permissions"]["defaultMode"]')" = auto ] && ok "fusion : defaultMode garde" || ko "fusion : defaultMode perdu"
 has allow "Bash(npm test:*)" && has deny "Read(./.env)" && ok "fusion : regles existantes gardees" || ko "fusion : regles existantes perdues"
-has allow "Bash(gh pr ready:*)" && has deny "Bash(gh repo delete:*)" && ok "fusion : regles du harness ajoutees" || ko "fusion : regles du harness absentes"
+has allow "Bash(/usr/local/bin/gh-pr ready:*)" && has deny "Bash(gh repo delete:*)" && ok "fusion : regles du harness ajoutees" || ko "fusion : regles du harness absentes"
 
 # 3. Second passage : rien n'est duplique, le fichier ne change pas.
 avant=$(cat "$S")
