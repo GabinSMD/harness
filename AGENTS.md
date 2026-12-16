@@ -32,6 +32,12 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 - Un paramètre plutôt qu'un système de configuration ; aucune classe, option, abstraction ou dépendance qui n'est pas demandée. « Configurable pour l'avenir » ne justifie pas une abstraction aujourd'hui.
 - Simple ne veut pas dire incomplet : appelants et tests mis à jour, un test pour toute logique nouvelle, et jamais de test existant supprimé ou affaibli, sauf si la demande l'exige (le dire alors explicitement). On ne simplifie pas la validation des entrées, la sécurité ni la gestion d'erreur qui évite une perte de données.
 
+## Recette : Gabin valide ce qui est livré
+- Une PR qui change ce qu'un utilisateur voit ou fait se termine par une section « Recette » dans sa description : 3 à 8 cases à cocher (`- [ ]`), chacune avec où tester (URL, build, environnement), quoi faire et le résultat attendu.
+- Les points viennent des critères d'acceptation écrits au départ dans l'issue, pas de ce que la session a construit : rien d'autre dans la recette, un risque de régression ou un détail technique va dans le reste de la description. Si l'issue n'en a pas, les écrire d'abord et les faire valider par Gabin avant de coder.
+- Dispensées : docs, chore, mises à jour de dépendances, CI, et toute PR sans effet visible.
+- Seul Gabin valide : la recette l'est quand toutes ses cases sont cochées dans la description. Une session ne coche jamais une case de recette.
+
 ## Économiser les tokens
 - Lecture lourde (gros logs, nombreux fichiers, recherche large) : la confier au sous-agent `enqueteur` (rapide et économique), qui rend un résumé, plutôt que de tout lire dans la session.
 - Relecture d'une PR ou d'un diff : toujours la déléguer au sous-agent `relecteur`, et reprendre sa dernière ligne « Revue de code : OK/KO » telle quelle dans la réponse. Décision d'architecture difficile : `architecte`, rarement.
