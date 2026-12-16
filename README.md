@@ -65,7 +65,7 @@ Une PR qui change ce qu'un utilisateur voit ou fait se termine par une section �
 claude plugin eval . --trust-plugin --scaffold --max-cost-usd 2 --no-publish
 ```
 
-Référence du 2026-12-07 : 5/5 avec le plugin. Sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés) et la simplicité à 33 % (une classe d'options inventée pour un seul paramètre). Environ 1,10 $ par passage complet (deux bras). Le cas `recette` (ajouté le 2026-12-16) : 1,00 avec le plugin, 0 sans (aucune section « Recette » produite). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
+Référence du 2026-12-07 : 5/5 avec le plugin. Sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés) et la simplicité à 33 % (une classe d'options inventée pour un seul paramètre). Environ 1,10 $ par passage complet (deux bras). Passage complet du 2026-12-16 (6 cas, 0,67 $) : `recette` 1,00 avec le plugin, 0 sans (aucune section « Recette » produite) ; `simplicite` 0,83, car la commande ci-dessus n'accorde pas `Edit` et `Write` à ce cas (avertissement « not granted »). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
 
 ## Ce dépôt est public
 
