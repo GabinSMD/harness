@@ -15,6 +15,7 @@ C'est un **plugin Claude Code** (et sa propre marketplace) :
 | `hooks/` + `scripts/regles.sh` | Injecte `AGENTS.md` au démarrage de chaque session, après `/clear` et après une compaction. Se tait si les règles sont déjà dans `~/.claude/CLAUDE.md` (pas de doublon). |
 | `agents/` | Profils de sous-agents : `enqueteur` (Haiku, lecture seule, lecture lourde), `relecteur` (Sonnet, verdict « Revue de code : OK/KO »), `architecte` (Opus, décisions rares). |
 | `skills/` | Skills au format [Agent Skills](https://agentskills.io). |
+| `modeles/recette.md` | Modèle de section « Recette » à coller en fin de description de PR ([détail](#recette)). |
 | `cloud/setup.sh`, `cloud/CLOUD.md` | Mise en route des environnements cloud : identité git, autorisations ([détail](#autorisations-des-sessions-cloud)), règles (`AGENTS.md` + règles propres au cloud) et installation du plugin. |
 
 ## Installer
@@ -52,6 +53,10 @@ L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, contin
 - Les règles sont génériques : aucun nom de dépôt, de machine ni de secret.
 - Tests : `bash tests/test_settings.sh` (lancé aussi par `tests/test.sh` et la CI).
 
+## Recette
+
+Une PR qui change ce qu'un utilisateur voit ou fait se termine par une section « Recette » (règle dans `AGENTS.md`). Le modèle est dans [`modeles/recette.md`](modeles/recette.md) : 3 à 8 cases à cocher, une par critère d'acceptation de l'issue, chacune avec où tester, quoi faire et le résultat attendu. Seul le propriétaire du dépôt coche les cases ; la recette est validée quand elles le sont toutes. Ce qu'elle bloque (fusion, promotion vers la production) se règle dans chaque dépôt ou dans les consignes du pilote, pas ici.
+
 ## Évaluer le plugin
 
 `evals/` contient des cas joués avec et sans le plugin (`claude plugin eval`), pour mesurer ce qu'il apporte vraiment :
@@ -60,7 +65,7 @@ L'ancienne ligne, qui pointe vers `shared-workflows/main/cloud/setup.sh`, contin
 claude plugin eval . --trust-plugin --scaffold --max-cost-usd 2 --no-publish
 ```
 
-Référence du 2026-12-07 : 5/5 avec le plugin. Sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés) et la simplicité à 33 % (une classe d'options inventée pour un seul paramètre). Environ 1,10 $ par passage complet (deux bras). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
+Référence du 2026-12-07 : 5/5 avec le plugin. Sans lui, la relecture tombe à 50 % (le sous-agent `relecteur` et son verdict « Revue de code : OK/KO » ne sont pas utilisés) et la simplicité à 33 % (une classe d'options inventée pour un seul paramètre). Environ 1,10 $ par passage complet (deux bras). Le cas `recette` (ajouté le 2026-12-16) : 1,00 avec le plugin, 0 sans (aucune section « Recette » produite). À relancer après toute modification de `AGENTS.md` ou d'un profil : une baisse bloque la fusion.
 
 ## Ce dépôt est public
 
