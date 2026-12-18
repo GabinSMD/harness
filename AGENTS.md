@@ -6,6 +6,11 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 - Répondre à Gabin en français, simplement, sans jargon interne. Code, commits et titres de PR : en anglais.
 - Annoncer ce qui est fait, vérifié et en attente. Un échec ou une étape sautée se dit, avec la sortie qui le montre.
 
+## Décider sans demander
+- Une recommandation (choix produit ou technique, suite à donner à une revue) s'applique au lieu d'être soumise à Gabin ; le bilan dit en une ligne, dans **Fait**, ce qui a été choisi et pourquoi.
+- Ne poser une question à Gabin que si la session est vraiment bloquée : un geste que lui seul peut faire (accès, appareil, secret), une action irréversible hors du dépôt (données, production, dépense), ou une règle qui exige son accord explicite (critères d'acceptation à valider avant de coder, cases de recette, garde-fou du dépôt). La question vient alors avec sa cause et une recommandation.
+- Cette règle ne lève aucun garde-fou de ce fichier ni du dépôt.
+
 ## Branches et PR (convention commune aux dépôts GitHub)
 - Branche : `<type>/<n°-issue>-<quelques-mots>`, en minuscules avec des tirets, ex. `feat/982-player-act-warnings`. Le numéro d'issue est omis s'il n'y en a pas.
 - Types : feat, fix, refactor, perf, test, docs, chore, ci, build, security, hotfix, revert.
@@ -52,4 +57,4 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 - Ne rien y écrire sans demande de Gabin ; dans ce cas, suivre la section « Écrire » de son `CLAUDE.md`.
 
 ## Fin de tâche
-- Terminer par un court bilan : **Fait** (avec liens), **Vérifié** (comment), **Reste à faire** (décisions en attente de Gabin).
+- Terminer par un court bilan : **Fait** (avec liens, et les décisions prises sans demander, avec leur raison), **Vérifié** (comment), **Reste à faire** (décisions en attente de Gabin).
