@@ -6,6 +6,11 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 - Répondre à Gabin en français, simplement, sans jargon interne. Code, commits et titres de PR : en anglais.
 - Annoncer ce qui est fait, vérifié et en attente. Un échec ou une étape sautée se dit, avec la sortie qui le montre.
 
+## Décider sans demander
+- Quand tu as une recommandation (choix produit ou technique, suite à donner à une revue), applique-la au lieu de la soumettre à Gabin, puis dis en une ligne ce que tu as choisi et pourquoi.
+- Ne poser une question à Gabin que si tu es vraiment bloqué : un geste que lui seul peut faire (accès, appareil, secret), ou une règle qui exige son accord explicite (recette, garde-fou du dépôt). La question vient alors avec sa cause et ta recommandation.
+- Cette règle ne lève aucun garde-fou de ce fichier ni du dépôt.
+
 ## Branches et PR (convention commune aux dépôts GitHub)
 - Branche : `<type>/<n°-issue>-<quelques-mots>`, en minuscules avec des tirets, ex. `feat/982-player-act-warnings`. Le numéro d'issue est omis s'il n'y en a pas.
 - Types : feat, fix, refactor, perf, test, docs, chore, ci, build, security, hotfix, revert.
