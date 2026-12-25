@@ -8,7 +8,7 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 
 ## Décider sans demander
 - Une recommandation (choix produit ou technique, suite à donner à une revue) s'applique au lieu d'être soumise à Gabin ; le bilan dit en une ligne, dans **Fait**, ce qui a été choisi et pourquoi.
-- Ne poser une question à Gabin que si la session est vraiment bloquée : un geste que lui seul peut faire (accès, appareil, secret), une action irréversible hors du dépôt (données, production, dépense), ou une règle qui exige son accord explicite (critères d'acceptation à valider avant de coder, cases de recette, garde-fou du dépôt). La question vient alors avec sa cause et une recommandation.
+- Ne poser une question à Gabin que si la session est vraiment bloquée : un geste que lui seul peut faire (accès, appareil, secret), une action irréversible hors du dépôt (données, production, dépense), ou une règle qui exige son accord explicite (critères d'acceptation d'un choix difficile à défaire, cases de recette, garde-fou du dépôt). La question vient alors avec sa cause et une recommandation.
 - Cette règle ne lève aucun garde-fou de ce fichier ni du dépôt.
 
 ## Branches et PR (convention commune aux dépôts GitHub)
@@ -17,7 +17,7 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 - Titre de PR et commits : Conventional Commits **en anglais**, `type(scope): imperative sentence`, sans point final.
 - Partir de la branche cible du dépôt (`develop` pour FFD-Connect, sinon la branche par défaut). La CI « PR conventions » vérifie le nom de branche et le titre.
 - Pas de ligne `Co-Authored-By: Claude`, de « Generated with Claude Code » ni de lien de session dans les commits et les PR.
-- Jamais de `push --force`, jamais de push direct sur une branche longue (`main`, `develop`…), jamais de fusion d'une PR sans que la règle du dépôt l'autorise.
+- Jamais de `push --force`, jamais de push direct sur une branche longue (`main`, `develop`…), jamais de fusion d'une PR sans que la règle du dépôt, ou une consigne écrite de Gabin pour le projet en cours, l'autorise.
 
 ## Identité des commits
 - Les commits sont au nom de Gabin SIMOND. Avant le premier commit, vérifier `git config user.email` : si c'est `noreply@anthropic.com`, lancer `git config user.name "Gabin SIMOND"` et `git config user.email "59763102+GabinSMD@users.noreply.github.com"` dans le dépôt.
@@ -39,7 +39,7 @@ Ces règles valent pour chaque session, dans le cloud ou en local. Le `CLAUDE.md
 
 ## Recette : Gabin valide ce qui est livré
 - Une PR qui change ce qu'un utilisateur voit ou fait se termine par une section « Recette » dans sa description : 3 à 8 cases à cocher (`- [ ]`), chacune avec où tester (URL, build, environnement), quoi faire et le résultat attendu.
-- Les points viennent des critères d'acceptation écrits au départ dans l'issue, pas de ce que la session a construit : rien d'autre dans la recette, un risque de régression ou un détail technique va dans le reste de la description. Si l'issue n'en a pas, les écrire d'abord et les faire valider par Gabin avant de coder.
+- Les points viennent des critères d'acceptation écrits au départ dans l'issue, pas de ce que la session a construit : rien d'autre dans la recette, un risque de régression ou un détail technique va dans le reste de la description. Si l'issue n'en a pas, les écrire d'abord dans l'issue ou la PR, puis coder sans attendre : Gabin les corrige en testant. Les faire valider avant de coder seulement si le choix engage de l'argent, des données, la sécurité ou un point difficile à défaire.
 - Dispensées : docs, chore, mises à jour de dépendances, CI, et toute PR sans effet visible.
 - Seul Gabin valide : la recette l'est quand toutes ses cases sont cochées dans la description. Une session ne coche jamais une case de recette.
 
